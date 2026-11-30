@@ -1,0 +1,470 @@
+# Lanternloom
+
+A small tile-based adventure/RPG engine in C11 + raylib, along the lines of RPG Maker.
+
+## Build & run
+
+```sh
+cmake -S . -B build
+cmake --build build
+./build/lanternloom-editor        # the editor: create / open projects and edit everything
+./build/lanternloom               # play the bundled sample (assets/) from its title screen
+./build/lanternloom --project ~/AdventureProjects/MyQuest   # play any project
+./build/lanternloom house         # skip the title: new game on a map (add --at X Y to pick the tile)
+./build/lanternloom --shot out.png [--frames N]   # render N frames (default 60), save a PNG, exit (testing)
+./build/assetgen                  # regenerate the placeholder PNGs in assets/
+```
+
+Game controls: arrows/WASD move · Z/Space/Enter talk/advance/select/use · Shift or X run (X also fast-forwards text) · I/Tab/C item screen · Esc pause menu (Items / Save / Load / Title / Quit) · X/Esc back/cancel · F11 fullscreen.
+
+## Projects
+
+A game is a folder. `assets/` is the bundled sample project (Greenvale); new projects look the same:
+
+```
+MyQuest/
+  data/game.txt        title, subtitle, start map, title-screen map
+  data/items.txt       item definitions (with use scripts)
+  maps/*.map           maps: layers, events, scripts
+  tilesets/*.tileset   tile characters -> image tiles (+ the PNGs)
+  sprites/*.png        character sheets, object images, items.png icons
+  audio/music/*        looping tracks (.ogg .mp3 .wav .qoa)
+  audio/sfx/*          sound effects
+  saves/slotN.sav      written by the game
+```
+
+Everything is plain text, so projects diff and merge nicely in git.
+
+## The editor
+
+`./build/lanternloom-editor [project-folder]`. On launch: **New Project** (empty starter, or a copy of the sample game), **Open Project**, the bundled sample, or a recent project. You can also drag a project folder onto the window.
+
+| Tab | What you can do |
+|---|---|
+| **Maps** | Create, delete, **rename** and resize maps; set title, tileset and start position; edit the map's **On enter** / **On leave** scripts. Paint the Ground / Decor / Overhead layers with Pencil, Rect, Fill, Erase and Pick; show/hide and dim layers; zoom and pan. Place, drag and edit events. |
+| **Event editor** | Double-click an event (or empty ground) in Events mode. Set name, position, sprite (with animated preview), facing, trigger, passable, movement (wander / route / speed) and hide/show conditions. The script editor has syntax highlighting, line numbers, undo, auto-indent, an Insert-command menu, and **live validation**: the engine's own parser checks every line, plus warps to missing maps and unknown items. |
+| **Tilesets** | Create a tileset from any PNG in `tilesets/`; click tiles to give them map characters; set solid, animation frames/speed and variants; see where characters are used. |
+| **Items** | Create and delete items; edit ID, name and description; pick an icon; write the `use` script (same validated script editor). |
+| **Sprites** | Browse sprites with a walk-cycle preview for character sheets; see which events use each one; import PNGs (path field or drag & drop). |
+| **Audio** | Music tracks and sound effects: preview, import (path or drag & drop), and where each is used. |
+| **Status** | Status pages (e.g. Relationships, Farm) and the meters on them: label, range, colour, face, bar or number, HUD, show conditions; reorder and move meters between pages; live preview. |
+| **Quests** | Quests for the journal: title, main/side, description, ordered stages, completion text; copyable script lines; which events use each quest. |
+| **Game** | Title, subtitle, start map, title-screen map. |
+
+**Play** (F5) saves and runs the whole game; **Test** (F6) on the Maps tab runs the current map from its start position. The editor runs `lanternloom` from the same folder.
+
+Editor shortcuts:
+
+| Keys | Action |
+|---|---|
+| Cmd/Ctrl+S | Save all |
+| Cmd/Ctrl+Z, Cmd/Ctrl+Shift+Z | Undo / redo (map edits; inside a script editor, text edits) |
+| P R F E I V T | Pencil, Rect, Fill, Erase, Pick, Events, Start tools |
+| 1 2 3 | Ground / Decor / Overhead layer |
+| G | Toggle grid |
+| Right-click (map) | Menu: new event / NPC / sign / chest / door-warp / auto-run here, paste, set start, test play from here; on an event: edit, copy, cut, duplicate, delete |
+| Alt/Option+click | Pick the tile under the cursor (paint tools) |
+| Wheel / middle-drag or Space+drag | Zoom / pan |
+| Delete, Enter (Events tool) | Delete / edit the selected event |
+| Cmd/Ctrl+C, X, V, D (Events tool) | Copy, cut, paste, duplicate events (paste works in any tool) |
+| F5 / F6 | Play game / test current map |
+
+Notes:
+- **Adding events:** right-click any tile on the map and choose what to create: a blank event, a door/warp, an auto-run event, or one of **this project's templates**. They open straight in the event editor (Cancel removes them again).
+- **Event templates** (`data/templates.txt`) are ordinary event blocks that become **New \<name\>...** entries in that menu, so each game offers its own things (a shopkeeper, a crop plot, a save crystal...). To make one, right-click an event you've set up and choose **Save as template...**. **Manage templates...** edits (in the full event editor), renames, deletes or places them. Editing a template affects new copies only, not ones already on maps. `$NAME` in a template's script becomes each copy's name (e.g. `ifnot opened_$NAME`), and saving an event turns flags like `opened_Chest_2` back into `opened_$NAME` automatically. A template whose sprite isn't in the project shows greyed out with what's missing. New projects start with NPC / Sign / Chest templates that match the art they include; the sample has Villager / Sign / Chest. With the Events tool, clicking an empty tile selects it (yellow outline) and **New** puts the event there.
+- **Warps without remembering coordinates:** **New door / warp...** (right-click menu) and **Pick warp destination...** (event editor) open a picker. Choose the target map, click where the player should arrive, and set the facing. It warns if that tile is solid or occupied.
+- **Map tree:** organise maps under other maps, e.g. rooms inside a house inside a village. Drag a map onto another in the Maps list to nest it, or onto the empty space below to make it top level. You can also use **Inside** in Map properties. **New...** puts the new map under the selected one (changeable in the dialog). Arrows expand and collapse branches. Renaming a map keeps its children attached; deleting one moves its children up a level. The tree is stored as a `parent <map>` line in each map file. It only organises maps and doesn't affect the game.
+- **Renaming maps** (Map properties, then **Rename...**) also updates every `warp <map>` and `if leaving <map>` in event, map and item scripts, plus the game's start and title-screen map. The dialog previews what will change. Files are renamed when you save, and save files made on that map are updated too. Map IDs must be unique ignoring case, because macOS and Windows disks treat `Cave.map` and `cave.map` as the same file.
+- **Copy / paste events:** a copied event goes on the system clipboard as map-file text (`event Name x y ... end`). It pastes into another map, another project, or a text editor, and `event` / `warp` blocks copied from a `.map` file paste into the editor. Pastes land under the mouse (or beside the selected event), move to the nearest free tile if that one's taken, keep several events' layout, and get unique names (`Guard` becomes `Guard_2`).
+- Unsaved changes are marked with `*`; closing or switching projects asks before discarding them.
+- Map files are rewritten in a canonical form when saved. Scripts keep your formatting and `#` comments, but comments *outside* events (in the map header or between blocks) are dropped.
+- Undo covers map painting, resizing, and event placement/edits; property text fields (like the map title) aren't undoable.
+
+## Code layout
+
+| Path | Purpose |
+|---|---|
+| `src/core.c` | Project root path, direction helpers |
+| `src/main.c` | Engine window, 320×240 virtual screen, pixel-perfect scaling, command line |
+| `src/game.c` | Game state, modes (title / playing), player input, triggers, camera, drawing, fades |
+| `src/movement.c` | Collision, move routes, NPC wandering/patrols |
+| `src/actor.c` | Tile-to-tile movement shared by the player and NPCs; route parsing |
+| `src/map.c` | Map file parser, layer drawing, collision queries |
+| `src/tileset.c` | Tileset load/save and tile drawing |
+| `src/assets.c` | Texture cache; missing files show a magenta checkerboard |
+| `src/config.c` | `data/game.txt` load/save |
+| `src/script.c` | Event script interpreter |
+| `src/scriptparse.c` | Script command parser (shared by maps, items and the editor's validator) |
+| `src/dialogue.c`, `src/menu.c`, `src/ui.c` | Message box, choice/item/pause/title menus, UI helpers |
+| `src/state.c` | Flags, number variables, inventory, `if` conditions |
+| `src/items.c` | Item database incl. `use` scripts |
+| `src/save.c` | Save slots |
+| `src/draw.c` | Character sheet / object sprite drawing |
+| `editor/edmain.c` | Editor window, top bar, shortcuts, playtest, drag & drop |
+| `editor/eui.c` | Immediate-mode UI toolkit (buttons, fields, dropdowns, lists) |
+| `editor/textedit.c` | Multi-line script editor widget |
+| `editor/edmap.c`, `editor/edproject.c` | Editor data model: maps (with undo), projects, items, templates |
+| `editor/panel_map.c` | Maps tab |
+| `editor/panel_assets.c` | Tilesets, Items, Sprites and Game tabs |
+| `editor/eddialogs.c` | Event editor and other dialogs |
+| `editor/edvalidate.c` | Script validation |
+| `tools/assetgen.c` | Generates the placeholder tileset and sprites |
+
+The engine and editor share `lanternloom_core` (core, util, actor, state, tileset, assets, scriptparse, config) so both read and write files the same way.
+
+## Art
+
+**Portraits** (`sprites/faces/<character>.png`, plus `<character>_<expression>.png` for moods): any size, scaled to a 48×48 frame on the left of the message box. 48×48 or 96×96 art looks crispest. `portrait mia happy` uses `mia_happy.png` and falls back to `mia.png` if that expression doesn't exist. A portrait stays up for every following `say` until `portrait -` or the end of the script. The editor's Sprites tab has a **Faces** view with a preview inside a message box.
+
+All art is plain PNG; overwrite the generated files with your own (keep the layouts below), or add new ones.
+
+**Tilesets**: a grid of square tiles (16 px by default; other sizes are scaled to 16). Use transparency for decor/overhead tiles.
+
+**Character sheets** (`sprite <name>` → `assets/sprites/<name>.png`): 3 columns × 4 rows.
+Columns are walk frames (step, stand, step); rows are facing down, left, right, up — the RPG Maker layout.
+Frames can be bigger than a tile (e.g. 16×24); they're centered and stand on the bottom of the tile.
+
+**Objects** (`image <name>`): any single image, bottom-aligned on its tile.
+
+## Tileset format (`tilesets/<name>.tileset`)
+
+```
+image world.png                 # relative to assets/tilesets/ (default <name>.png)
+tilesize 16
+tile . 0 vary 2                 # char, tile index, options...
+tile ~ 4 solid anim 4 0.3
+```
+
+Tile indexes count left-to-right, top-to-bottom. Options:
+
+| Option | Meaning |
+|---|---|
+| `solid` | Blocks movement |
+| `anim <frames> <seconds>` | Cycles through `index … index+frames-1` |
+| `vary <n>` | Picks one of `index … index+n-1` per position, to break up repetition |
+
+`-` and space are reserved for "no tile". Text after `#` is a comment.
+
+## Map format (`maps/<id>.map`)
+
+```
+title Greenvale Village        # name shown on entry
+parent world_map               # optional: where this map sits in the editor's map tree
+tileset world                  # default: world
+start 8 8 down                 # player start when the game begins on this map
+
+layer ground                   # one character per tile, until `end`
+.....
+.===.
+end
+
+layer decor
+T---T
+-,---
+end
+
+layer overhead
+-O---
+end
+
+warp 2 1 house 4 6 up          # touch tile (2,1) -> map "house" at (4,6), facing up
+
+event Elder 3 1                # name (underscores show as spaces), x, y
+  sprite elder
+  face left
+  say Hello there!
+end
+```
+
+Lines starting with `#` are comments (outside layer blocks).
+
+### Map scripts
+
+```
+onenter                        # every time the player arrives on this map
+  var visits += 1
+end
+
+onleave                        # just before a warp takes the player off this map
+  if leaving village
+    ifnot got_key
+      say You can't leave without the key!
+      stay                     # cancel the trip
+    endif
+  endif
+end
+```
+
+- **onenter** runs on every arrival: walking in through a warp, New Game, or loading a save made here. Then every auto event (`trigger auto`) on the map runs, one after another in map order. Auto events are checked when their turn comes, so `onenter` can hide one by setting a flag.
+- **onleave** runs when a `warp` would take the player away, while the map is still on screen. `if leaving <map>` checks the destination, `stay` cancels the trip, and a `warp` inside onleave sends the player somewhere else instead. Loading a save or returning to the title doesn't count as leaving.
+- In the editor: Maps tab, **Map scripts**, then **On enter...** / **On leave...**.
+
+### Layers
+
+| Layer | Drawn | Notes |
+|---|---|---|
+| `ground` | first | An empty ground tile is impassable void (drawn black) |
+| `decor` | below characters | Furniture, fences, trunks, flowers |
+| `overhead` | above characters | Tree canopies, roof eaves, arches: things you walk *behind* |
+
+A tile is blocked if a tile on **any** layer is `solid`. Layers can have different heights and widths; missing cells are empty.
+`tiles` is accepted as an alias for `layer ground`.
+
+### Tiles in the `world` tileset
+
+| Char | Tile | Solid | | Char | Tile | Solid |
+|---|---|---|---|---|---|---|
+| `.` | grass | | | `,` | flowers | |
+| `=` | path | | | `T` | small tree | ✓ |
+| `f` | wood floor | | | `Y` | tall tree trunk | ✓ |
+| `~` | water (animated) | ✓ | | `O` | tall tree canopy (overhead) | |
+| `#` | stone wall | ✓ | | `F` | fence | ✓ |
+| `R` | roof | ✓ | | `X` | table | ✓ |
+| `D` | door | | | `B` | bookshelf | ✓ |
+| | | | | `p` | potted plant | ✓ |
+
+### Event properties
+
+| Property | Meaning |
+|---|---|
+| `sprite <name>` | Character sheet; the event turns to face you and speaks under its name |
+| `image <name>` | Static image (chest, sign, …) |
+| *(neither)* | Invisible |
+| `face down\|left\|right\|up` | Starting direction |
+| `trigger action\|touch\|auto` | Activated by talking (default), by stepping on or bumping into it, or on entering the map |
+| `passable` | Player can walk through it (and it walks through other characters) |
+| `wander [radius]` | Walks around randomly, staying within `radius` tiles of its start (0/omitted = anywhere) |
+| `route <steps>` | Repeats a move route forever (see below), e.g. a guard's patrol |
+| `speed <tiles/sec>` | Movement speed (default 3; the player walks at 4, runs at 7) |
+| `hideif <condition>` | The event doesn't exist while the condition holds |
+| `showif <condition>` | The event doesn't exist until the condition holds |
+
+### Script commands
+
+| Command | Effect |
+|---|---|
+| `portrait <character> [expression]` | Show `sprites/faces/<character>_<expression>.png` (or `<character>.png`) in following messages; `portrait -` hides it |
+| `notify <text>` | Popup at the top-right that fades after ~3 s; `{var}` works; the script doesn't wait |
+| `say <text>` | Show a message. `\n` forces a line break; long text wraps and pages automatically. `{var}` inserts a variable's value |
+| `name <text>` / `name -` | Set or clear the speaker label (defaults to the event name for characters) |
+| `set <flag>` / `clear <flag>` | Global on/off switches, shared across maps |
+| `var <name> = <n>` / `+= <n>` / `-= <n>` | Global integer variables (unset = 0) |
+| `give <item> [n]` / `take <item> [n]` | Add/remove items (default 1). `take` never goes below 0 |
+| `if <condition>` / `ifnot <condition>` … `else` … `endif` | Conditionals (can be nested) |
+| `choice [cancel]` … `option <label>` … `endchoice` | Menu; see below |
+| `warp <map> <x> <y> [dir]` | Move to another map. Ends the script |
+| `wait <seconds>` | Pause |
+| `move <target> <steps>` | Run a move route and wait for it to finish. Target: `self`, `player`, or an event name |
+| `move_nowait <target> <steps>` | Same, but the script continues immediately (several characters can move at once) |
+| `waitmoves` | Wait until every running `move` / `move_nowait` has finished |
+| `stay` | In an `onleave` script: cancel the warp that's taking the player away |
+| `quest start\|stage\|done <id> [n] [quiet]` | Quest progress (see Quests) |
+| `music <track> [fade]` / `music stop [fade]` | Change or stop the music (see Sound & music) |
+| `sound <name>` | Play a sound effect |
+
+### Conditions
+
+Used by `if`, `ifnot`, `hideif` and `showif`.
+
+| Form | True when |
+|---|---|
+| `<flag>` | the flag is set |
+| `<var> <op> <n>` | e.g. `gold >= 20`. Operators: `==` `!=` `<` `<=` `>` `>=` |
+| `has <item> [n]` | the player holds at least `n` (default 1) |
+| `item <item> <op> <n>` | e.g. `item potion == 0` |
+| `facing <event>` | the player is standing in front of that event, facing it (not usable in `hideif`/`showif`) |
+| `leaving <map>` | an `onleave` script is running for a warp to that map |
+
+### Choices
+
+```
+say Welcome! You have {gold} gold.
+choice cancel
+  option Potion (20 G)
+    if gold >= 20
+      var gold -= 20
+      give potion
+    else
+      say You can't afford that.
+    endif
+  option Nothing
+    say Come again!
+endchoice
+```
+
+- Up to 6 options. Each option's commands run until the next `option` or `endchoice`; then the script continues after `endchoice`.
+- A `say` right before a `choice` stays on screen while the player picks.
+- `choice cancel` lets X/Esc pick the **last** option; without it, the player has to choose.
+- Option labels can use `{var}` too.
+
+## Items (`data/items.txt`)
+
+```
+item potion            # id used by give/take/has
+  name Potion
+  desc A small bottle of something red.
+  icon 1               # index into assets/sprites/items.png (16x16 icons)
+  use                  # optional: runs when the player uses it
+    take potion        # items are only used up if the script takes them
+    say You feel refreshed!
+  enduse
+end
+
+item old_key
+  ...
+  use
+    if facing Gate     # react to what the player is standing in front of
+      take old_key
+      set gate_open
+    else
+      say There's nothing to unlock here.
+    endif
+  enduse
+end
+```
+
+The item screen (I/Tab/C, or Items in the pause menu) lists everything held, with icons, counts, the selected item's description, and the `gold` variable in the corner. The world pauses while it's open. Z uses the selected item: the screen closes and its `use` script runs in the field. Items without a `use` block show "You can't use that here." `use` scripts can use every script command; `move self` does nothing there because an item has no body to move.
+
+Giving an item that isn't defined still works (it shows by id) but logs a warning.
+
+## Title screen (`data/game.txt`)
+
+```
+title Greenvale                 # big title text, also the window title
+subtitle A very small adventure
+start village                   # where New Game begins (at that map's `start`)
+titlemap village                # optional: map that slowly scrolls behind the title (default: start)
+```
+
+The title shows **Continue** (loads the most recently written save), **New Game**, **Load** (slot picker) and **Quit**. Continue and Load are greyed out until a save exists.
+The background map's NPCs wander and patrol as usual. Auto events don't run there, so intro cutscenes wait for New Game.
+**Title** in the pause menu returns here; progress since the last save is lost (no confirmation yet).
+
+## Status pages & meters (`data/status.txt`)
+
+```
+page relationships
+  title Relationships
+end
+
+page farm
+  title Farm Status
+  showif has_farm          # optional: the page appears once this is true
+end
+
+meter mia_affection        # shows the variable mia_affection
+  label Mia
+  page relationships
+  max 100                  # optional: min (default 0), max (default 100)
+  color 240 120 170
+  face mia                 # optional: sprites/faces/mia.png thumbnail
+  showif met_mia           # optional
+end
+
+meter crops
+  label Crops ready
+  page farm
+  style number             # value only, no bar
+  hud                      # also show it in the top-left corner while playing
+end
+```
+
+- Players open **Pause > Status** and switch pages with left/right. Hidden pages are skipped; if no page is visible, Status says "Nothing to show yet."
+- A meter is just a view of a number variable: change it with `var mia_affection += 10`, branch on it with `if mia_affection >= 50`, and announce it with `notify Mia liked that! +10`.
+- Meters keep the order they have in the file. A meter with no page shows nowhere except the HUD (if marked `hud`).
+- Renaming a meter's variable in the editor doesn't rewrite scripts that use the old name.
+
+## Quests (`data/quests.txt`)
+
+```
+quest find_key
+  title The Old Key
+  main                       # main quest (otherwise side)
+  desc The south gate has been locked for years.
+  stage Ask Mom about the old key.
+  stage Find the key in the chest at home.
+  stage Open the south gate.
+  done The gate is open!     # shown in the journal's Completed tab
+end
+```
+
+| Script | Effect |
+|---|---|
+| `quest start <id>` | Starts the quest at stage 1, with a "New quest" popup |
+| `quest stage <id> <n>` | Moves to stage n, with a "Quest updated" popup |
+| `quest done <id>` | Completes it, with a "Quest complete" popup |
+| `... quiet` | Add to any of the above to skip the popup |
+| `if quest <id> started` / `done` / `>= <n>` | Conditions (also work in hideif/showif) |
+
+- Popups only appear when progress actually changes, so talking to someone twice doesn't repeat them. `quest start` on a quest that's already started does nothing.
+- Progress is the variable `quest_<id>` (0 = not started, 1..N = stage, 1000 = done), so save files keep it automatically.
+- Players open **Pause > Journal**: Active and Completed tabs (left/right), main quests first and marked `!`. The details show the description, the current objective, the steps done so far, and the completion text.
+- The editor flags unknown quest IDs and stage numbers outside a quest's range. Changing a quest's ID doesn't rewrite scripts that use the old one, but they'll show up as problems.
+
+## Sound & music
+
+Files go in `audio/music/` (looping tracks) and `audio/sfx/` (effects); refer to them by file name without the extension. `.ogg`, `.mp3`, `.wav` and `.qoa` work.
+
+| Where | What |
+|---|---|
+| map file: `music village` | Plays on arrival, crossfading from the previous track. If it's already playing (e.g. walking between village maps) it isn't restarted. `music none` = silence; no line = keep the current track. Editor: Map properties > Music. |
+| script: `music <track> [fade]` | Switch tracks (fade in seconds, default 1) |
+| script: `music stop [fade]` | Fade to silence |
+| script: `sound <name>` | Play an effect (door, chest, coin...) |
+| `game.txt`: `titlemusic`, `sound_text`, `sound_cursor`, `sound_confirm`, `sound_cancel` | Title-screen track; typing blip; menu sounds. Editor: Game tab. |
+
+Players set **Music** and **Sound** volume in **Pause > Options**, saved in the project's `saves/options.txt`. `./build/assetgen` makes the sample's placeholder chiptunes and effects; new empty projects get the interface sounds. The editor flags `music`/`sound` lines whose files don't exist. If there's no audio device, the game runs silently.
+
+## Saving
+
+Esc opens the pause menu: **Items**, **Status**, **Journal**, **Options**, **Save**, **Load**, **Title**, **Quit**. There are 3 slots, each showing the map name and play time.
+
+Saves are plain text in the project's `saves/slot1.sav`… :
+
+```
+advsave 1
+title Greenvale Village
+map village
+pos 6 9 left
+time 3725.0
+flag gate_open
+var gold 77
+item potion 2
+```
+
+What's saved: current map, player position and facing, play time, all set flags, all variables, and the inventory.
+What isn't: NPC positions and anything mid-script. Events return to their starting spots on load, just like when you re-enter a map.
+Saving goes through a temporary file, so a crash mid-save can't damage the existing slot. A damaged or unreadable file is rejected with a message and leaves the current game untouched.
+
+### Move routes
+
+Steps are separated by spaces; any step can be repeated with `*N`.
+
+| Step | Effect |
+|---|---|
+| `up` `down` `left` `right` | Walk one tile (`left*3` = three tiles) |
+| `face <dir>` / `face player` | Turn without moving |
+| `toward_player` / `away_from_player` | One step toward / away from the player |
+| `random` | One step in a random direction |
+| `wait <seconds>` | Pause |
+
+```
+event Guard 17 15
+  sprite guard
+  route right*4 wait 1 left*4 wait 1      # patrol forever
+end
+
+event Intro 0 0
+  trigger auto
+  hideif intro_done
+  move Fisher down*3 left*3 face player    # cutscene: walk over, wait until arrived
+  move_nowait player face right
+  say ...
+  set intro_done
+end
+```
+
+Behaviour:
+- An NPC's own movement (`wander`/`route`) pauses while any script or message is running, so NPCs hold still while you talk to them. Movement started with `move` keeps going.
+- Characters block each other. A `move` step blocked for more than 1 s is skipped, so cutscenes can't get stuck. A `route` waits until the way is clear.
+- Steps taken by the player during a `move` don't set off touch events.

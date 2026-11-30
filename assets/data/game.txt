@@ -1,0 +1,10 @@
+# Game-wide settings
+title Greenvale
+subtitle A very small adventure
+start village       # map where New Game begins (uses that map's `start`)
+# titlemap village  # map shown behind the title screen (default: the start map)
+titlemusic title          # audio/music track on the title screen
+sound_text blip           # audio/sfx: blip while messages type out
+sound_cursor cursor       # menu cursor
+sound_confirm confirm     # menu choice / next message
+sound_cancel cancel       # back / close

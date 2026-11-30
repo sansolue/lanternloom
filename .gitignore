@@ -1,0 +1,4 @@
+build/
+assets/saves/
+.cache/
+.DS_Store

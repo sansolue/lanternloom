@@ -1,0 +1,89 @@
+title Your House
+parent village
+music home
+tileset world
+start 4 6 up
+
+layer ground
+##########
+##########
+#ffffffff#
+#ffffffff#
+#ffffffff#
+#ffffffff#
+#ffffffff#
+####D#####
+end
+
+layer decor
+----------
+--BB---BB-
+--------p-
+----------
+--XX------
+----------
+----------
+----------
+end
+
+# Map scripts: onenter runs on every arrival, onleave just before a warp takes you away.
+onenter
+  sound door
+  var house_visits += 1
+end
+
+onleave
+  if leaving village
+    if heard_about_key
+      ifnot got_key
+        ifnot reminded_key
+          name Mom
+          portrait mom
+          say Wait! Don't forget the old key. It's in the chest by the wall.
+          set reminded_key
+          stay
+          move player up
+        endif
+      endif
+    endif
+  endif
+end
+
+warp 4 7 village 5 5 down
+
+event Mom 6 3
+  sprite mom
+  wander 2
+  speed 2
+  portrait mom happy
+  ifnot heard_about_key
+    say Good morning, dear! Why not go say hi to the Elder?
+  else
+    ifnot got_key
+      portrait mom
+      say The old gate key? I think I put it in the chest by the wall.
+      quest stage find_key 2
+    else
+      say Off on an adventure? Come home safe!
+    endif
+  endif
+  ifnot bond_mom_today
+    set bond_mom_today
+    var mom_bond += 20
+    notify Mom bond +20
+  endif
+end
+
+event Chest 8 5
+  image chest
+  ifnot got_key
+    sound chest
+    give old_key
+    notify Got the Old Key
+    quest stage find_key 3
+    say You found the Old Key! (Press I to see your items.)
+    set got_key
+  else
+    say The chest is empty.
+  endif
+end

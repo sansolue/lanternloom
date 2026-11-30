@@ -1,0 +1,70 @@
+# Status pages (Pause > Status) and the meters shown on them.
+# A meter shows the variable with the same name: var <meter> += 10
+
+page relationships
+  title Relationships
+end
+
+page adventure
+  title Adventure
+end
+
+meter mom_bond
+  label Mom
+  page relationships
+  max 100
+  color 240 130 180
+  face mom
+end
+
+meter elder_trust
+  label Elder
+  page relationships
+  max 100
+  color 170 130 230
+  face elder
+  showif elder_trust > 0
+end
+
+meter fisher_friendship
+  label Fisher
+  page relationships
+  max 100
+  color 90 170 230
+  face fisher
+  showif fisher_friendship > 0
+end
+
+meter merchant_trust
+  label Merchant
+  page relationships
+  max 100
+  color 110 200 140
+  face merchant
+  showif merchant_trust > 0
+end
+
+meter gold
+  label Gold
+  page adventure
+  max 9999
+  color 250 200 60
+  style number
+  hud
+end
+
+meter potions_drunk
+  label Potions drunk
+  page adventure
+  max 99
+  color 220 80 90
+  style number
+end
+
+meter house_visits
+  label Visits home
+  page adventure
+  max 99
+  color 200 160 110
+  style number
+end

@@ -1,0 +1,240 @@
+# Map files: title, tileset, start, layer <ground|decor|overhead> ... end,
+# event <name> <x> <y> ... end, and the warp shorthand. See README.md.
+# In layers, '-' (or a space) means "no tile".
+
+title Greenvale Village
+tileset world
+music village
+start 8 8 down
+
+layer ground
+..............................
+..............................
+...RRRRR......................
+...RRRRR......................
+...##D##......~~~~............
+.....=.......~~~~~~...........
+.....=........~~~~............
+.....==========...............
+..............=...............
+..............=.......RRRRR...
+..............=.......RRRRR...
+..............=.......#####...
+..............=...............
+..............=...............
+..............=...............
+..............=...............
+..............=...............
+..............=...............
+..............=...............
+..............=...............
+end
+
+layer decor
+TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+T----------------------------T
+T----------------,,----------T
+T---------Y------------------T
+T----------------------------T
+T------------------------,---T
+T-------------------Y--------T
+T----------------------------T
+T----------------------------T
+T-,--------------------------T
+T----------------------------T
+T----------------------------T
+T----------------------------T
+T------------------------,---T
+TFFFFFFFFFFFFF-FFFFFFFFFFFFFFT
+T----------------------------T
+T--Y---Y--------------Y------T
+T----------------------------T
+T---------,------------------T
+TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+end
+
+# Tree canopies: drawn above characters so you can walk behind them.
+layer overhead
+------------------------------
+------------------------------
+----------O-------------------
+------------------------------
+------------------------------
+--------------------O---------
+------------------------------
+------------------------------
+------------------------------
+------------------------------
+------------------------------
+------------------------------
+------------------------------
+------------------------------
+------------------------------
+---O---O--------------O-------
+end
+
+# warp <x> <y> <map> <tx> <ty> [facing]
+warp 5 4 house 4 6 up
+
+# A cutscene: runs once on entering the map, moves the Fisher over and back.
+event Intro 0 0
+  passable
+  trigger auto
+  hideif intro_done
+  say Welcome to Greenvale! Arrow keys / WASD to move, Z / Space to talk, hold Shift to run.
+  move Fisher down*3 left*3 face player
+  move_nowait player face right
+  name Fisher
+  say Morning! The Elder was looking for you. He's down by the south gate.
+  move Fisher right*3 up*3 face right
+  var gold = 30
+  set intro_done
+end
+
+event Elder 15 12
+  sprite elder
+  face left
+  portrait elder
+  ifnot gate_open
+    if has old_key
+      portrait elder happy
+      say Ah, you found the key! Go on, open the gate to the south.
+    else
+      say The southern gate has been locked for years.
+      say I believe your mother keeps the old key somewhere in your house.
+      ifnot heard_about_key
+        var elder_trust += 15
+        notify Elder trust +15
+      endif
+      quest start find_key
+      set heard_about_key
+    endif
+  else
+    say So the gate is open at last. Be careful out there.
+  endif
+end
+
+event Fisher 12 5
+  sprite fisher
+  face right
+  portrait fisher
+  ifnot gave_fish
+    say Caught a beauty this morning. Want it?
+    choice cancel
+      option Yes please!
+        give fish
+        set gave_fish
+        notify Got a Pond Fish!
+        var fisher_friendship += 25
+        notify Fisher friendship +25
+        quest start sell_fish
+        portrait fisher happy
+        say Here you go! Don't let it slip away.
+      option No thanks
+        say Suit yourself.
+    endchoice
+  else
+    say Nothing's biting now.\nYou got the last good one!
+  endif
+end
+
+event Villager 20 3
+  sprite villager
+  wander 2
+  speed 2
+  say Lovely weather for a stroll.
+end
+
+# Patrols back and forth beyond the gate.
+event Guard 17 15
+  sprite guard
+  route right*4 wait 1 face down wait 0.5 left*4 wait 1 face down wait 0.5
+  say Halt! ...Oh, it's you. Carry on.
+end
+
+event Sign 16 8
+  image sign
+  say "Greenvale Pond - No swimming."
+end
+
+event Shop_Sign 21 12
+  image sign
+  say "General Store - Ask the merchant out front."
+end
+
+# A shop: choice + number variable + inventory.
+event Merchant 24 12
+  sprite merchant
+  portrait merchant happy
+  say Welcome! What can I get you? You have {gold} gold.
+  portrait merchant
+  choice cancel
+    option Potion (20 G)
+      if gold >= 20
+        var gold -= 20
+        sound coin
+        give potion
+        notify Bought a Potion  (-20 G)
+        var merchant_trust += 5
+        say One potion. Thank you kindly!
+      else
+        say Sorry, you can't afford that.
+      endif
+    option Herb (5 G)
+      if gold >= 5
+        var gold -= 5
+        sound coin
+        give herb
+        notify Bought a Herb  (-5 G)
+        var merchant_trust += 5
+        say A fresh herb, picked this morning.
+      else
+        say Sorry, you can't afford that.
+      endif
+    option Sell fish (+15 G)
+      if has fish
+        take fish
+        sound coin
+        var gold += 15
+        notify Sold the fish  (+15 G)
+        var merchant_trust += 10
+        notify Merchant trust +10
+        quest done sell_fish
+        portrait merchant happy
+        say What a catch! Here's 15 gold.
+      else
+        say You don't have any fish.
+      endif
+    option Nothing
+      say Come again!
+  endchoice
+end
+
+event Gate 14 14
+  image gate
+  hideif gate_open
+  if has old_key
+    sound door
+    say You unlock the gate with the old key. The key snaps in the lock!
+    take old_key
+    set gate_open
+    quest done find_key
+  else
+    say The gate is locked tight.
+  endif
+end
+
+event Treasure 18 17
+  image chest
+  ifnot got_treasure
+    sound chest
+    var gold += 50
+    give potion 2
+    notify +50 G
+    notify Got 2 Potions
+    say You found 50 gold and 2 potions!
+    set got_treasure
+  else
+    say The chest is empty.
+  endif
+end

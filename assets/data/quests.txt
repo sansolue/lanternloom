@@ -1,0 +1,20 @@
+# Quests for the journal (Pause > Journal).
+# Scripts: quest start <id> / quest stage <id> <n> / quest done <id>   (add 'quiet' to skip the popup)
+# Conditions: if quest <id> started / done / >= <n>
+
+quest find_key
+  title The Old Key
+  main
+  desc The south gate has been locked for years. The Elder says your family keeps the key.
+  stage Ask Mom about the old key. She's at home.
+  stage Mom put the key in the chest by the wall at home.
+  stage You have the key. Open the south gate.
+  done The gate is open. Who knows what lies beyond?
+end
+
+quest sell_fish
+  title A Fisher's Catch
+  desc The Fisher gave you a fish from the pond.
+  stage Someone in town might pay for a fresh fish. Try the Merchant.
+  done You sold the fish to the Merchant for 15 gold.
+end

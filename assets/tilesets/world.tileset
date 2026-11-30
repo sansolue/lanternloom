@@ -1,0 +1,28 @@
+# image <file>   (relative to assets/tilesets/, default <name>.png)
+# tilesize <px>  (default 16)
+# tile <char> <index> [solid] [anim <frames> <seconds>] [vary <n>]
+#
+# Indexes count left-to-right, top-to-bottom. '-' and ' ' are reserved for "empty".
+image world.png
+tilesize 16
+
+# --- ground ---
+tile . 0 vary 2        # grass
+tile = 2               # path
+tile f 3               # wood floor
+tile ~ 4 solid anim 4 0.3   # water
+tile # 8 solid         # stone wall
+tile R 9 solid         # roof
+tile D 10              # door
+
+# --- decor ---
+tile , 16              # flowers
+tile T 17 solid        # small tree
+tile Y 18 solid        # tall tree trunk (pair with O above it)
+tile F 19 solid        # fence
+tile X 20 solid        # table
+tile B 21 solid        # bookshelf
+tile p 22 solid        # potted plant
+
+# --- overhead ---
+tile O 23              # tall tree canopy (drawn above characters)

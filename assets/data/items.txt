@@ -1,0 +1,57 @@
+# item <id>          (the id used by give/take/has in scripts)
+#   name <display name>
+#   desc <description shown in the item screen>
+#   icon <index>     (into assets/sprites/items.png, 16x16 icons left-to-right, top-to-bottom)
+#   use              (optional: script run when used from the item screen, until `enduse`;
+#     ...             any event command works. Items aren't used up unless the script `take`s them.)
+#   enduse
+# end
+
+item old_key
+  name Old Key
+  desc A heavy iron key, rusted at the teeth. It opens the south gate.
+  icon 0
+  use
+    if facing Gate
+      say You unlock the gate with the old key. The key snaps in the lock!
+      take old_key
+      set gate_open
+      quest done find_key
+    else
+      say There's nothing to unlock here.
+    endif
+  enduse
+end
+
+item potion
+  name Potion
+  desc A small bottle of something red. Smells of mint.
+  icon 1
+  use
+    take potion
+    var potions_drunk += 1
+    say You drink the potion. Minty! You feel refreshed.
+    if potions_drunk >= 3
+      say ...Maybe that's enough potions for today.
+    endif
+  enduse
+end
+
+item herb
+  name Herb
+  desc A bitter green leaf. Good for tea, apparently.
+  icon 2
+  use
+    take herb
+    say You chew the herb. Very bitter. You feel... healthier?
+  enduse
+end
+
+item fish
+  name Pond Fish
+  desc Still wriggling. The Fisher swears it's the biggest one this year.
+  icon 3
+  use
+    say You can't eat it raw. Maybe someone in town would buy it?
+  enduse
+end

@@ -1,0 +1,25 @@
+# Event templates for the editor's right-click "New ..." menu.
+# Each is an ordinary event block; $NAME in a script becomes the new event's name.
+
+event Villager 0 0
+  sprite villager
+  wander 2
+  speed 2
+  say Lovely day, isn't it?
+end
+
+event Sign 0 0
+  image sign
+  say "Write the sign's text here."
+end
+
+event Chest 0 0
+  image chest
+  ifnot opened_$NAME
+    give potion
+    notify Got a Potion!
+    set opened_$NAME
+  else
+    say The chest is empty.
+  endif
+end
