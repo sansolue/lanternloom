@@ -1,20 +1,11 @@
 #ifndef MAP_H
 #define MAP_H
 
-#include "engine.h"
+#include "core.h"
 #include "script.h"
 #include "tileset.h"
+#include "mapformat.h"
 
-#define MAX_MAP_W  128
-#define MAX_MAP_H  128
-#define MAX_EVENTS 64
-
-typedef enum {
-    LAYER_GROUND,    /* below everything; an empty ground tile is impassable void */
-    LAYER_DECOR,     /* below characters */
-    LAYER_OVERHEAD,  /* drawn above characters */
-    LAYER_COUNT
-} MapLayer;
 
 typedef struct {
     char id[MAX_IDENT];       /* file name without extension */

@@ -1,7 +1,7 @@
 #ifndef DIALOGUE_H
 #define DIALOGUE_H
 
-#include "engine.h"
+#include "core.h"
 #include "ui.h"
 
 #define DLG_MAX_LINES      24

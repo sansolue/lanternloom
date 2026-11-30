@@ -1,7 +1,7 @@
 #ifndef SAVE_H
 #define SAVE_H
 
-#include "engine.h"
+#include "core.h"
 
 #define SAVE_SLOTS 3
 

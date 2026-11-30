@@ -1,7 +1,7 @@
 #ifndef GAME_H
 #define GAME_H
 
-#include "engine.h"
+#include "core.h"
 #include "config.h"
 #include "map.h"
 #include "script.h"
@@ -65,6 +65,10 @@ typedef struct Game {
 } Game;
 
 /* Loads config and item data. Follow with game_show_title() or game_start_new(). */
+/* Event script runner (script.c) */
+void script_start(Game *g, Event *ev);
+void script_update(Game *g, float dt);
+
 bool game_init(Game *g);
 void game_show_title(Game *g);
 /* Starts a fresh game on `map` (NULL = config start map). */

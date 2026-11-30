@@ -1,7 +1,7 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
-#include "engine.h"
+#include "core.h"
 
 /* <project>/data/game.txt */
 typedef struct {

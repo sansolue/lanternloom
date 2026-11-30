@@ -1,7 +1,7 @@
 #ifndef SCRIPT_H
 #define SCRIPT_H
 
-#include "engine.h"
+#include "core.h"
 #include "actor.h"
 #include "state.h"
 
@@ -102,8 +102,5 @@ typedef struct {
     char portrait[128];            /* set by `portrait`, shown with following messages */
 } ScriptRunner;
 
-struct Game;
-void script_start(struct Game *g, Event *ev);
-void script_update(struct Game *g, float dt);
 
 #endif

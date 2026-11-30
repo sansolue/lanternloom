@@ -1,11 +1,11 @@
 #ifndef ITEMS_H
 #define ITEMS_H
 
-#include "engine.h"
+#include "core.h"
+#include "assets.h"
 #include "script.h"
 
 #define MAX_ITEMS 128
-#define ITEM_ICONS "sprites/items.png" /* 16x16 icons, indexed left-to-right, top-to-bottom */
 
 typedef struct {
     char id[MAX_IDENT];

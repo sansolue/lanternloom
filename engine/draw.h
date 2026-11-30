@@ -1,7 +1,7 @@
 #ifndef DRAW_H
 #define DRAW_H
 
-#include "engine.h"
+#include "core.h"
 #include "script.h"
 
 /* Draws frame (0-2) of a 3x4 character sheet, bottom-aligned on tile pixel (x, y). */

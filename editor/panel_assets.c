@@ -1,7 +1,6 @@
 /* Tilesets, Items, Sprites and Game tabs. */
 #include "editor.h"
 #include "assets.h"
-#include "items.h"
 #include "util.h"
 
 #include <math.h>

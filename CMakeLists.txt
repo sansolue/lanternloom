@@ -28,21 +28,18 @@ endif()
 
 set(SAMPLE_PROJECT "${CMAKE_SOURCE_DIR}/assets")
 
-# Code shared by the engine and the editor: file formats, tilesets, scripts, assets.
-set(CORE_SOURCES
-    src/core.c src/util.c src/actor.c src/state.c src/tileset.c
-    src/assets.c src/scriptparse.c src/config.c src/status.c src/quests.c)
+# core/   shared by the engine and the editor: file formats, tilesets, scripts, assets.
+#         It must not depend on engine/ or editor/.
+file(GLOB CORE_SOURCES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/core/*.c)
 add_library(lanternloom_core STATIC ${CORE_SOURCES})
-target_include_directories(lanternloom_core PUBLIC ${CMAKE_SOURCE_DIR}/include)
+target_include_directories(lanternloom_core PUBLIC ${CMAKE_SOURCE_DIR}/core)
 target_link_libraries(lanternloom_core PUBLIC raylib m)
 target_compile_definitions(lanternloom_core PUBLIC ASSETS_PATH="${SAMPLE_PROJECT}")
 
-# The game engine / player
-file(GLOB ENGINE_SOURCES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/*.c)
-foreach(f ${CORE_SOURCES})
-    list(REMOVE_ITEM ENGINE_SOURCES ${CMAKE_SOURCE_DIR}/${f})
-endforeach()
+# engine/  the game runtime (the player)
+file(GLOB ENGINE_SOURCES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/engine/*.c)
 add_executable(lanternloom ${ENGINE_SOURCES})
+target_include_directories(lanternloom PRIVATE ${CMAKE_SOURCE_DIR}/engine)
 target_link_libraries(lanternloom PRIVATE lanternloom_core)
 
 # The editor

@@ -1,7 +1,7 @@
 #ifndef MENU_H
 #define MENU_H
 
-#include "engine.h"
+#include "core.h"
 #include "items.h"
 #include "save.h"
 #include "state.h"

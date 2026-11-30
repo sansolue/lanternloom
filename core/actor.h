@@ -1,7 +1,7 @@
 #ifndef ACTOR_H
 #define ACTOR_H
 
-#include "engine.h"
+#include "core.h"
 
 #define MAX_ROUTE 32
 

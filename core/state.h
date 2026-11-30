@@ -1,7 +1,7 @@
 #ifndef STATE_H
 #define STATE_H
 
-#include "engine.h"
+#include "core.h"
 
 #define MAX_FLAGS 128
 #define MAX_VARS  128

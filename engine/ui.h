@@ -1,7 +1,7 @@
 #ifndef UI_H
 #define UI_H
 
-#include "engine.h"
+#include "core.h"
 
 #define UI_LINE_LEN 96
 #define UI_LINE_H   13

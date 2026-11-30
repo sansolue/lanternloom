@@ -82,35 +82,46 @@ Notes:
 
 ## Code layout
 
+```
+core/      shared by the game and the editor (built as lanternloom_core)
+engine/    the game runtime: lanternloom
+editor/    the editor: lanternloom-editor
+tools/     assetgen: placeholder art and audio
+assets/    the sample project (Greenvale)
+```
+
+`engine/` and `editor/` both build on `core/`; `core/` depends on neither. Each target only has its own folder (plus `core/`) on its include path, so the editor can't accidentally use game-only code.
+
 | Path | Purpose |
 |---|---|
-| `src/core.c` | Project root path, direction helpers |
-| `src/main.c` | Engine window, 320×240 virtual screen, pixel-perfect scaling, command line |
-| `src/game.c` | Game state, modes (title / playing), player input, triggers, camera, drawing, fades |
-| `src/movement.c` | Collision, move routes, NPC wandering/patrols |
-| `src/actor.c` | Tile-to-tile movement shared by the player and NPCs; route parsing |
-| `src/map.c` | Map file parser, layer drawing, collision queries |
-| `src/tileset.c` | Tileset load/save and tile drawing |
-| `src/assets.c` | Texture cache; missing files show a magenta checkerboard |
-| `src/config.c` | `data/game.txt` load/save |
-| `src/script.c` | Event script interpreter |
-| `src/scriptparse.c` | Script command parser (shared by maps, items and the editor's validator) |
-| `src/dialogue.c`, `src/menu.c`, `src/ui.c` | Message box, choice/item/pause/title menus, UI helpers |
-| `src/state.c` | Flags, number variables, inventory, `if` conditions |
-| `src/items.c` | Item database incl. `use` scripts |
-| `src/save.c` | Save slots |
-| `src/draw.c` | Character sheet / object sprite drawing |
+| `core/core.c`, `core.h` | Project root path, screen/tile constants, direction helpers |
+| `core/util.c` | String and line helpers |
+| `core/mapformat.h` | Map layers and size limits |
+| `core/script.h`, `core/scriptparse.c` | Script data types and the command parser (also used by the editor's validator) |
+| `core/state.c` | Flags, number variables, inventory, `if` conditions |
+| `core/actor.c` | Tile-to-tile movement and route parsing |
+| `core/tileset.c` | Tileset load/save and tile drawing |
+| `core/assets.c` | Texture cache; missing files show a magenta checkerboard |
+| `core/config.c` | `data/game.txt` load/save |
+| `core/status.c`, `core/quests.c` | `data/status.txt` and `data/quests.txt` load/save |
+| `engine/main.c` | Window, 320×240 virtual screen, pixel-perfect scaling, command line |
+| `engine/game.c` | Game state, modes (title / playing), input, triggers, camera, drawing, fades |
+| `engine/map.c` | Map file loader, layer drawing, collision |
+| `engine/script.c` | Event script interpreter |
+| `engine/movement.c` | Collision, move routes, NPC wandering/patrols |
+| `engine/dialogue.c`, `engine/menu.c`, `engine/ui.c` | Message box; choice, item, pause, status, journal, options and title screens; UI helpers |
+| `engine/items.c` | Item database incl. `use` scripts |
+| `engine/save.c` | Save slots |
+| `engine/audio.c` | Music (crossfades) and sound effects |
+| `engine/draw.c` | Character sheet / object sprite drawing |
 | `editor/edmain.c` | Editor window, top bar, shortcuts, playtest, drag & drop |
-| `editor/eui.c` | Immediate-mode UI toolkit (buttons, fields, dropdowns, lists) |
+| `editor/eui.c` | Immediate-mode UI toolkit (buttons, fields, dropdowns, lists, menus) |
 | `editor/textedit.c` | Multi-line script editor widget |
 | `editor/edmap.c`, `editor/edproject.c` | Editor data model: maps (with undo), projects, items, templates |
-| `editor/panel_map.c` | Maps tab |
-| `editor/panel_assets.c` | Tilesets, Items, Sprites and Game tabs |
+| `editor/panel_*.c` | The editor's tabs |
 | `editor/eddialogs.c` | Event editor and other dialogs |
 | `editor/edvalidate.c` | Script validation |
-| `tools/assetgen.c` | Generates the placeholder tileset and sprites |
-
-The engine and editor share `lanternloom_core` (core, util, actor, state, tileset, assets, scriptparse, config) so both read and write files the same way.
+| `tools/assetgen.c` | Generates the placeholder tileset, sprites, faces, music and sounds |
 
 ## Art
 

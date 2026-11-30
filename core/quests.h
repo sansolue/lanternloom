@@ -1,7 +1,7 @@
 #ifndef QUESTS_H
 #define QUESTS_H
 
-#include "engine.h"
+#include "core.h"
 
 /* data/quests.txt. A quest's progress lives in the variable quest_<id>:
  *   0 = not started, 1..N = current stage, QUEST_DONE = completed. */

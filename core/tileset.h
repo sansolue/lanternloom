@@ -1,7 +1,7 @@
 #ifndef TILESET_H
 #define TILESET_H
 
-#include "engine.h"
+#include "core.h"
 
 typedef struct {
     bool defined;

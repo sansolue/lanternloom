@@ -1,5 +1,5 @@
-#ifndef ENGINE_H
-#define ENGINE_H
+#ifndef CORE_H
+#define CORE_H
 
 #include <stdbool.h>
 #include "raylib.h"

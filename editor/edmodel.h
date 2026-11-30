@@ -6,7 +6,7 @@
 #include "config.h"
 #include "status.h"
 #include "quests.h"
-#include "map.h"
+#include "mapformat.h"
 #include "script.h"
 #include "tileset.h"
 

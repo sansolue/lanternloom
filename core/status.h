@@ -1,7 +1,7 @@
 #ifndef STATUS_H
 #define STATUS_H
 
-#include "engine.h"
+#include "core.h"
 #include "state.h"
 
 /* data/status.txt: pages shown under Pause > Status, and the meters on them.

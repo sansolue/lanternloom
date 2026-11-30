@@ -1,7 +1,7 @@
 #ifndef AUDIO_H
 #define AUDIO_H
 
-#include "engine.h"
+#include "core.h"
 
 /* Music lives in <project>/audio/music/, sound effects in <project>/audio/sfx/.
  * Names are file names without the extension; .ogg, .mp3, .wav and .qoa are tried in turn.
