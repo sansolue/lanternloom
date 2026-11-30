@@ -31,7 +31,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Export runtime
         run: tools/build-runtimes.sh macos
@@ -47,7 +47,7 @@ jobs:
       - name: Bundle outputs
         run: tar -cf bin-macos.tar build/runtimes/macos build/dist-bin/macos
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: bin-macos
           path: bin-macos.tar
@@ -58,7 +58,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Export runtimes (windows-x64, linux-x64, linux-arm64)
         run: tools/build-runtimes.sh windows linux
@@ -76,7 +76,7 @@ jobs:
             build/runtimes/windows-x64 build/runtimes/linux-x64 build/runtimes/linux-arm64 \
             build/dist-bin/windows-x64 build/dist-bin/linux-x64 build/dist-bin/linux-arm64
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: bin-other
           path: bin-other.tar
@@ -90,9 +90,9 @@ jobs:
     permissions:
       contents: write       # to create the release
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: bin-*
           merge-multiple: true
@@ -121,7 +121,7 @@ jobs:
           codesign --verify --deep --strict smoke/Lanternloom/Lanternloom.app
           "$app/MacOS/lanternloom-editor" "$app/Resources/sample" --export all --out smoke/out
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Lanternloom-${{ steps.version.outputs.version }}
           path: dist/*
