@@ -203,6 +203,7 @@ void editor_open_project(Editor *ed, const char *root)
     }
     ed->hasProject = true;
     ed->tab = TAB_MAPS;
+    ed->exportDir[0] = '\0';   /* back to <project>/exports */
     ed->mapSel = project_find_map(&ed->project, ed->project.config.startMap);
     if (ed->mapSel < 0) ed->mapSel = ed->project.mapCount > 0 ? 0 : -1;
     ed->camForMap = -1;
@@ -327,6 +328,9 @@ static void draw_topbar(Editor *ed)
     x += 64;
     if (ui_button_ex((Rectangle){ x, y, 70, h }, "Play", false, ed->hasProject)) editor_playtest(ed, NULL, -1, -1);
     ui_tooltip((Rectangle){ x, y, 70, h }, "Save and run the game from its title screen (F5)");
+    x += 74;
+    if (ui_button_ex((Rectangle){ x, y, 70, h }, "Export", false, ed->hasProject)) open_export_dialog(ed);
+    ui_tooltip((Rectangle){ x, y, 70, h }, "Build a standalone game for macOS, Windows or Linux (Cmd+E)");
     x += 86;
 
     if (ed->hasProject) {
@@ -447,6 +451,7 @@ static void handle_shortcuts(Editor *ed)
     if (cmd && IsKeyPressed(KEY_S)) editor_save(ed);
     if (cmd && IsKeyPressed(KEY_N)) { ed->dialog = DLG_NEW_PROJECT; ed->dlgError[0] = '\0'; }
     if (cmd && IsKeyPressed(KEY_O)) { ed->dialog = DLG_OPEN_PROJECT; ed->dlgError[0] = '\0'; }
+    if (cmd && IsKeyPressed(KEY_E)) open_export_dialog(ed);
     if (IsKeyPressed(KEY_F5)) editor_playtest(ed, NULL, -1, -1);
     if (ed->hasProject && ed->tab == TAB_MAPS && !ui_text_focused()) map_shortcuts(ed);
 }
@@ -493,10 +498,13 @@ static void frame(Editor *ed)
 int main(int argc, char **argv)
 {
     /* Usage: lanternloom-editor [project-dir] [--shot out.png [--tab maps|tilesets|items|sprites|game] [--map ID]
-     *                                   [--tool events] [--event NAME (select; with --shot alone: open editor)]] */
+     *                                   [--tool events] [--event NAME (select; with --shot alone: open editor)]]
+     *        lanternloom-editor project-dir --export macos,windows,linux-x64,linux-arm64|all [--out DIR] [--archive] [--loose]
+     *            (no window: exports the project and exits; status 1 if any platform failed) */
     const char *projectArg = NULL, *shotPath = NULL, *tabArg = NULL, *eventArg = NULL, *mapArg = NULL, *toolArg = NULL, *meterArg = NULL;
     int menuX = -1, menuY = -1, warpX = -1, warpY = -1;
-    const char *editTplArg = NULL;
+    const char *editTplArg = NULL, *exportArg = NULL, *outArg = NULL;
+    bool archiveArg = false, exportDlgArg = false, looseArg = false;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--shot") && i + 1 < argc) shotPath = argv[++i];
         else if (!strcmp(argv[i], "--tab") && i + 1 < argc) tabArg = argv[++i];
@@ -508,8 +516,14 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--edit-template") && i + 1 < argc) editTplArg = argv[++i];
         else if (!strcmp(argv[i], "--menu") && i + 2 < argc) { menuX = atoi(argv[++i]); menuY = atoi(argv[++i]); }
         else if (!strcmp(argv[i], "--warp") && i + 2 < argc) { warpX = atoi(argv[++i]); warpY = atoi(argv[++i]); }
+        else if (!strcmp(argv[i], "--export") && i + 1 < argc) exportArg = argv[++i];
+        else if (!strcmp(argv[i], "--out") && i + 1 < argc) outArg = argv[++i];
+        else if (!strcmp(argv[i], "--archive")) archiveArg = true;
+        else if (!strcmp(argv[i], "--loose")) looseArg = true;
+        else if (!strcmp(argv[i], "--export-dialog")) exportDlgArg = true;   /* with --shot */
         else projectArg = argv[i];
     }
+    if (exportArg) return export_cli(projectArg, exportArg, outArg, archiveArg, looseArg);
 
     SetTraceLogLevel(LOG_WARNING);
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT | FLAG_WINDOW_HIGHDPI);
@@ -554,6 +568,7 @@ int main(int argc, char **argv)
         if (shotPath && frameNo == 3 && editTplArg && ed->hasProject)
             for (int i = 0; i < ed->project.templateCount; i++)
                 if (!strcmp(ed->project.templates[i].name, editTplArg)) open_template_editor(ed, i);
+        if (shotPath && frameNo == 3 && exportDlgArg) open_export_dialog(ed);
         if (shotPath && frameNo == 3 && menuX >= 0 && ed->hasProject) map_debug_open_menu(ed, menuX, menuY);
         if (shotPath && frameNo == 3 && warpX >= 0 && ed->hasProject) open_warp_dialog(ed, warpX, warpY, false);
         if (shotPath && frameNo == 2 && meterArg && ed->hasProject)

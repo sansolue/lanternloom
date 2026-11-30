@@ -572,7 +572,7 @@ void panel_game(Editor *ed, Rectangle r)
     EdProject *p = &ed->project;
     GameConfig *c = &p->config;
     DrawRectangleRec(r, theme.bg);
-    Rectangle box = { r.x + (r.width - 640) / 2, r.y + 20, 640, 600 };
+    Rectangle box = { r.x + (r.width - 640) / 2, r.y + 20, 640, 690 };
     Rectangle in = ui_window(box, "Game settings  (data/game.txt)");
     float x = in.x, y = in.y, lw = 140, fw = in.width - lw;
 
@@ -582,6 +582,30 @@ void panel_game(Editor *ed, Rectangle r)
     ui_label((Rectangle){ x, y, lw, UI_ROW }, "Subtitle", theme.text, 0);
     if (ui_textfield((Rectangle){ x + lw, y, fw, UI_ROW }, c->subtitle, sizeof c->subtitle)) p->configDirty = true;
     y += UI_ROW + 8;
+    ui_label((Rectangle){ x, y, lw, UI_ROW }, "Game ID", theme.text, 0);
+    if (ui_textfield((Rectangle){ x + lw, y, fw, UI_ROW }, c->id, sizeof c->id)) p->configDirty = true;
+    y += UI_ROW + 2;
+    {
+        char id[MAX_IDENT];
+        config_game_id(c, id, sizeof id);
+        ui_label((Rectangle){ x + lw, y, fw, 20 },
+                 TextFormat(c->id[0] ? "Exported games save to a folder named \"%s\"." : "Empty: saves use the title (\"%s\"). Set it so renaming keeps saves.", id),
+                 theme.dim, 0);
+    }
+    y += 26;
+    const char *iconItems[MAX_PROJECT_SPRITES + 1];
+    int iconSel = 0;
+    iconItems[0] = "(none)";
+    for (int i = 0; i < p->spriteCount; i++) {
+        iconItems[i + 1] = p->sprites[i];
+        if (!strcmp(p->sprites[i], c->icon)) iconSel = i + 1;
+    }
+    ui_label((Rectangle){ x, y, lw, UI_ROW }, "Icon", theme.text, 0);
+    Rectangle iconR = { x + lw, y, fw - 40, UI_ROW };
+    if (c->icon[0]) ed_draw_sprite_preview(c->icon, SPRITE_IMAGE, DIR_DOWN, 0, (Rectangle){ x + lw + fw - 32, y - 4, 32, 32 });
+    y += UI_ROW + 2;
+    ui_label((Rectangle){ x + lw, y, fw, 20 }, "A sprite used as the window and app icon (square images look best).", theme.dim, 0);
+    y += 30;
 
     const char *maps[MAX_PROJECT_MAPS + 1];
     int startSel = -1, titleSel = 0;
@@ -647,6 +671,7 @@ void panel_game(Editor *ed, Rectangle r)
         if (system(cmd) != 0) ui_status("Couldn't open the folder.");
     }
 #endif
+    if (ui_button((Rectangle){ x + in.width - 180, y, 180, UI_ROW }, "Export Game...")) open_export_dialog(ed);
 
     for (int i = 4; i >= 0; i--) {   /* bottom-up so upper popups draw over lower fields */
         bool isMusic = i == 0;
@@ -656,6 +681,10 @@ void panel_game(Editor *ed, Rectangle r)
             str_copy(dst, audioSel[i] == 0 ? "" : (isMusic ? p->music[audioSel[i] - 1] : p->sounds[audioSel[i] - 1]), MAX_IDENT);
             p->configDirty = true;
         }
+    }
+    if (ui_dropdown(iconR, iconItems, p->spriteCount + 1, &iconSel)) {
+        str_copy(c->icon, iconSel == 0 ? "" : p->sprites[iconSel - 1], sizeof c->icon);
+        p->configDirty = true;
     }
     if (ui_dropdown(titleR, maps, p->mapCount + 1, &titleSel)) {
         if (titleSel == 0) c->titleMap[0] = '\0';

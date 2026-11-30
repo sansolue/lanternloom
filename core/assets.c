@@ -1,4 +1,5 @@
 #include "assets.h"
+#include "pack.h"
 #include "core.h"
 
 #include <stdio.h>
@@ -33,7 +34,7 @@ Texture2D assets_texture(const char *relPath)
     char full[512];
     project_path(full, sizeof full, "%s", relPath);
     Texture2D tex = { 0 };
-    if (FileExists(full)) tex = LoadTexture(full);
+    if (asset_exists(full)) tex = LoadTexture(full);
     if (tex.id == 0) {
         TraceLog(LOG_WARNING, "ASSETS: missing texture '%s'", full);
         tex = missing_texture();

@@ -1,4 +1,5 @@
 #include "save.h"
+#include "pack.h"
 #include "game.h"
 #include "util.h"
 
@@ -10,12 +11,12 @@
 
 static void save_dir(char *out, int size)
 {
-    project_path(out, size, "saves");
+    snprintf(out, (size_t)size, "%s", project_save_dir());
 }
 
 void save_slot_path(int slot, char *out, int size)
 {
-    project_path(out, size, "saves/slot%d.sav", slot + 1);
+    save_path(out, size, "slot%d.sav", slot + 1);
 }
 
 void format_play_time(float seconds, char *out, int size)
@@ -168,7 +169,7 @@ bool save_load(Game *g, int slot, char *err, int errSize)
 
     char mapPath[512];
     project_path(mapPath, sizeof mapPath, "maps/%s.map", d.map);
-    if (!FileExists(mapPath)) {
+    if (!asset_exists(mapPath)) {
         snprintf(err, (size_t)errSize, "Saved map '%s' no longer exists.", d.map);
         return false;
     }

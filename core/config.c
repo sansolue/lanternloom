@@ -27,6 +27,8 @@ bool config_load(GameConfig *c)
         char *rest = str_split_word(line, kw, sizeof kw);
         if (!strcmp(kw, "title")) str_copy(c->title, rest, sizeof c->title);
         else if (!strcmp(kw, "subtitle")) str_copy(c->subtitle, rest, sizeof c->subtitle);
+        else if (!strcmp(kw, "id")) str_copy(c->id, rest, sizeof c->id);
+        else if (!strcmp(kw, "icon")) str_copy(c->icon, rest, sizeof c->icon);
         else if (!strcmp(kw, "start")) str_copy(c->startMap, rest, sizeof c->startMap);
         else if (!strcmp(kw, "titlemap")) str_copy(c->titleMap, rest, sizeof c->titleMap);
         else if (!strcmp(kw, "titlemusic")) str_copy(c->titleMusic, rest, sizeof c->titleMusic);
@@ -51,6 +53,8 @@ bool config_save(const GameConfig *c)
     fprintf(f, "# Game-wide settings\n");
     fprintf(f, "title %s\n", c->title);
     if (c->subtitle[0]) fprintf(f, "subtitle %s\n", c->subtitle);
+    if (c->id[0]) fprintf(f, "id %s\n", c->id);
+    if (c->icon[0]) fprintf(f, "icon %s\n", c->icon);
     fprintf(f, "start %s\n", c->startMap);
     if (c->titleMap[0]) fprintf(f, "titlemap %s\n", c->titleMap);
     if (c->titleMusic[0]) fprintf(f, "titlemusic %s\n", c->titleMusic);
@@ -59,4 +63,19 @@ bool config_save(const GameConfig *c)
     if (c->soundConfirm[0]) fprintf(f, "sound_confirm %s\n", c->soundConfirm);
     if (c->soundCancel[0]) fprintf(f, "sound_cancel %s\n", c->soundCancel);
     return fclose(f) == 0;
+}
+
+void config_game_id(const GameConfig *c, char *out, int size)
+{
+    const char *src = c->id[0] ? c->id : c->title;
+    int n = 0;
+    for (const char *s = src; *s && n < size - 1; s++) {
+        unsigned char ch = (unsigned char)*s;
+        if (ch < 32 || strchr("/\\:*?\"<>|", ch)) continue;
+        if (n == 0 && (ch == ' ' || ch == '.')) continue;  /* no leading blanks or dots */
+        out[n++] = (char)ch;
+    }
+    while (n > 0 && (out[n - 1] == ' ' || out[n - 1] == '.')) n--;
+    out[n] = '\0';
+    if (!n) str_copy(out, "Lanternloom Game", size);
 }

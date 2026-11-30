@@ -1,4 +1,5 @@
 #include "script.h"
+#include "pack.h"
 #include "game.h"
 #include "audio.h"
 
@@ -43,7 +44,7 @@ static void portrait_path(const char *who, const char *expression, char *out, si
     if (expression[0]) {
         snprintf(out, size, "sprites/faces/%s_%s.png", who, expression);
         project_path(full, sizeof full, "%s", out);
-        if (FileExists(full)) return;
+        if (asset_exists(full)) return;
         TraceLog(LOG_WARNING, "SCRIPT: no portrait %s, using sprites/faces/%s.png", out, who);
     }
     snprintf(out, size, "sprites/faces/%s.png", who);

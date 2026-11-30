@@ -4,6 +4,7 @@
 #include "edmodel.h"
 #include "eui.h"
 #include "textedit.h"
+#include "export.h"
 
 #define TOPBAR_H    40
 #define STATUSBAR_H 24
@@ -19,7 +20,7 @@ typedef enum {
 typedef enum {
     DLG_NONE, DLG_NEW_PROJECT, DLG_OPEN_PROJECT, DLG_NEW_MAP, DLG_NEW_TILESET, DLG_NEW_ITEM,
     DLG_CONFIRM, DLG_EVENT, DLG_UNSAVED, DLG_MAP_SCRIPT, DLG_RENAME_MAP, DLG_WARP,
-    DLG_TEMPLATES, DLG_SAVE_TEMPLATE,
+    DLG_TEMPLATES, DLG_SAVE_TEMPLATE, DLG_EXPORT,
 } DialogKind;
 
 typedef enum {
@@ -138,6 +139,15 @@ typedef struct Editor {
     int questSel;
     float questListScroll, questStageScroll;
 
+    /* --- export dialog --- */
+    bool exportSel[EXPORT_PLATFORM_COUNT];
+    bool exportOk[EXPORT_PLATFORM_COUNT];
+    char exportResult[EXPORT_PLATFORM_COUNT][700];
+    char exportDir[512];
+    bool exportArchive;
+    bool exportLoose;             /* false (default): pack data into game.pak */
+    int exportPending;            /* frames until the export runs (lets "Exporting..." draw) */
+
     /* --- dialogs --- */
     DialogKind dialog;
     char dlgName[128];
@@ -223,6 +233,9 @@ void open_template_editor(Editor *ed, int index);
 void open_save_template_dialog(Editor *ed, int eventIndex);
 void create_from_template(Editor *ed, EdMap *m, int tpl, int x, int y);
 void recent_load(Editor *ed);
+/* export.c */
+void open_export_dialog(Editor *ed);
+void export_dialog(Editor *ed);
 void recent_add(Editor *ed, const char *root);
 
 #endif

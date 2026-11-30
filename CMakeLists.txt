@@ -5,28 +5,43 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-# Prefer a system raylib (e.g. Homebrew); fall back to fetching it.
-find_package(raylib QUIET)
-if (NOT raylib_FOUND)
-    find_package(PkgConfig QUIET)
-    if (PkgConfig_FOUND)
-        pkg_check_modules(RAYLIB IMPORTED_TARGET raylib)
-    endif()
-    if (RAYLIB_FOUND)
-        add_library(raylib INTERFACE IMPORTED)
-        target_link_libraries(raylib INTERFACE PkgConfig::RAYLIB)
-    else()
-        include(FetchContent)
-        FetchContent_Declare(raylib
-            GIT_REPOSITORY https://github.com/raysan5/raylib.git
-            GIT_TAG 5.5
-            GIT_SHALLOW TRUE)
-        set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-        FetchContent_MakeAvailable(raylib)
+# Export runtimes (see tools/build-runtimes.sh) build only the engine, against a static
+# raylib compiled from source, so the exported game runs without Homebrew/DLLs.
+option(LANTERNLOOM_RUNTIME_ONLY "Build only the engine (an export runtime)" OFF)
+option(LANTERNLOOM_FETCH_RAYLIB "Build raylib from source as a static library" ${LANTERNLOOM_RUNTIME_ONLY})
+
+if (NOT LANTERNLOOM_FETCH_RAYLIB)
+    # Prefer a system raylib (e.g. Homebrew)
+    find_package(raylib QUIET)
+    if (NOT raylib_FOUND)
+        find_package(PkgConfig QUIET)
+        if (PkgConfig_FOUND)
+            pkg_check_modules(RAYLIB IMPORTED_TARGET raylib)
+        endif()
+        if (RAYLIB_FOUND)
+            add_library(raylib INTERFACE IMPORTED)
+            target_link_libraries(raylib INTERFACE PkgConfig::RAYLIB)
+        endif()
     endif()
 endif()
+if (NOT TARGET raylib)
+    include(FetchContent)
+    FetchContent_Declare(raylib
+        GIT_REPOSITORY https://github.com/raysan5/raylib.git
+        GIT_TAG 6.0
+        GIT_SHALLOW TRUE)
+    set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+    set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+    set(CUSTOMIZE_BUILD OFF CACHE BOOL "" FORCE)
+    set(GLFW_BUILD_WAYLAND OFF CACHE BOOL "" FORCE)   # X11 only: runs everywhere via XWayland
+    FetchContent_MakeAvailable(raylib)
+endif()
 
-set(SAMPLE_PROJECT "${CMAKE_SOURCE_DIR}/assets")
+if (LANTERNLOOM_RUNTIME_ONLY)
+    set(SAMPLE_PROJECT "game")   # don't bake a path from the build machine into shipped games
+else()
+    set(SAMPLE_PROJECT "${CMAKE_SOURCE_DIR}/assets")
+endif()
 
 # core/   shared by the engine and the editor: file formats, tilesets, scripts, assets.
 #         It must not depend on engine/ or editor/.
@@ -41,10 +56,16 @@ file(GLOB ENGINE_SOURCES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/engine/*.c)
 add_executable(lanternloom ${ENGINE_SOURCES})
 target_include_directories(lanternloom PRIVATE ${CMAKE_SOURCE_DIR}/engine)
 target_link_libraries(lanternloom PRIVATE lanternloom_core)
+if (WIN32)
+    set_target_properties(lanternloom PROPERTIES WIN32_EXECUTABLE ON)  # no console window
+    if (MINGW)
+        target_link_options(lanternloom PRIVATE -static)              # no libgcc/winpthread DLLs
+    endif()
+endif()
 
 # The editor
 file(GLOB EDITOR_SOURCES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/editor/*.c)
-if (EDITOR_SOURCES)
+if (EDITOR_SOURCES AND NOT LANTERNLOOM_RUNTIME_ONLY)
     add_executable(lanternloom-editor ${EDITOR_SOURCES})
     target_include_directories(lanternloom-editor PRIVATE ${CMAKE_SOURCE_DIR}/editor)
     target_link_libraries(lanternloom-editor PRIVATE lanternloom_core)
@@ -52,11 +73,13 @@ if (EDITOR_SOURCES)
 endif()
 
 # Bakes placeholder tileset/sprite PNGs into assets/ (run: ./build/assetgen)
-add_executable(assetgen ${CMAKE_SOURCE_DIR}/tools/assetgen.c)
-target_link_libraries(assetgen PRIVATE raylib m)
-target_compile_definitions(assetgen PRIVATE ASSETS_PATH="${SAMPLE_PROJECT}")
-
-set(ALL_TARGETS lanternloom_core lanternloom assetgen)
+set(ALL_TARGETS lanternloom_core lanternloom)
+if (NOT LANTERNLOOM_RUNTIME_ONLY)
+    add_executable(assetgen ${CMAKE_SOURCE_DIR}/tools/assetgen.c)
+    target_link_libraries(assetgen PRIVATE raylib m)
+    target_compile_definitions(assetgen PRIVATE ASSETS_PATH="${SAMPLE_PROJECT}")
+    list(APPEND ALL_TARGETS assetgen)
+endif()
 if (TARGET lanternloom-editor)
     list(APPEND ALL_TARGETS lanternloom-editor)
 endif()

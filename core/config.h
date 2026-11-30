@@ -7,6 +7,8 @@
 typedef struct {
     char title[64];
     char subtitle[96];
+    char id[MAX_IDENT];        /* exported games keep saves in a per-user folder of this name (default: from the title) */
+    char icon[MAX_IDENT];      /* sprites/<icon>.png: window and app icon ("" = none) */
     char startMap[MAX_IDENT];  /* where New Game begins */
     char titleMap[MAX_IDENT];  /* shown behind the title screen (default: startMap) */
     char titleMusic[MAX_IDENT];   /* audio/music track on the title screen ("" = silence) */
@@ -18,5 +20,7 @@ typedef struct {
 
 bool config_load(GameConfig *c);   /* fills defaults if the file is missing */
 bool config_save(const GameConfig *c);
+/* The id if set, else the title with characters unsafe in file names removed. */
+void config_game_id(const GameConfig *c, char *out, int size);
 
 #endif

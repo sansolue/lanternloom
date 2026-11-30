@@ -132,7 +132,7 @@ static void load_options(Game *g)
 {
     g->musicVol = g->sfxVol = 0.8f;
     char path[512];
-    project_path(path, sizeof path, "saves/options.txt");
+    save_path(path, sizeof path, "options.txt");
     char *text = FileExists(path) ? LoadFileText(path) : NULL;
     if (text) {
         int m = 80, s = 80;
@@ -148,10 +148,10 @@ static void load_options(Game *g)
 
 static void save_options(const Game *g)
 {
-    char dir[512], path[512];
-    project_path(dir, sizeof dir, "saves");
+    char path[512];
+    const char *dir = project_save_dir();
     if (!DirectoryExists(dir)) MakeDirectory(dir);
-    project_path(path, sizeof path, "saves/options.txt");
+    save_path(path, sizeof path, "options.txt");
     SaveFileText(path, (char *)TextFormat("music %d\nsound %d\n", (int)(g->musicVol * 100 + 0.5f), (int)(g->sfxVol * 100 + 0.5f)));
 }
 

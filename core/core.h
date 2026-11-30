@@ -25,6 +25,18 @@ const char *project_root(void);
 /* Writes <project root>/<formatted relative path> into out. */
 void project_path(char *out, int size, const char *fmt, ...);
 
+/* Saves and options live in the save folder: <project>/saves by default (playtesting),
+ * a per-user folder for exported games (see user_data_dir). */
+void project_set_save_dir(const char *dir);
+const char *project_save_dir(void);
+/* Writes <save folder>/<formatted relative path> into out. */
+void save_path(char *out, int size, const char *fmt, ...);
+/* The per-user data folder for a game:
+ *   macOS   ~/Library/Application Support/<id>
+ *   Windows %APPDATA%\<id>
+ *   Linux   $XDG_DATA_HOME/<id> (default ~/.local/share/<id>) */
+void user_data_dir(char *out, int size, const char *gameId);
+
 typedef enum { DIR_DOWN, DIR_LEFT, DIR_RIGHT, DIR_UP } Direction;
 
 static inline int dir_dx(Direction d) { return d == DIR_LEFT ? -1 : d == DIR_RIGHT ? 1 : 0; }

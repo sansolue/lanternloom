@@ -2,3 +2,4 @@ build/
 assets/saves/
 .cache/
 .DS_Store
+assets/exports/

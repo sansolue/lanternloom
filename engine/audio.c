@@ -1,4 +1,5 @@
 #include "audio.h"
+#include "pack.h"
 #include "util.h"
 
 #include <stdio.h>
@@ -13,6 +14,7 @@ static struct {
     float musicVol, sfxVol;
 
     Music music;              /* current track */
+    unsigned char *musicData; /* its file, kept in memory while it streams (works with game.pak) */
     bool hasMusic;
     char musicName[MAX_IDENT];
     float fade;               /* 0..1 multiplier on the current track */
@@ -30,7 +32,7 @@ bool audio_find_file(const char *sub, const char *name, char *out, int size)
 {
     for (int i = 0; EXTS[i]; i++) {
         project_path(out, size, "audio/%s/%s%s", sub, name, EXTS[i]);
-        if (FileExists(out)) return true;
+        if (asset_exists(out)) return true;
     }
     return false;
 }
@@ -48,6 +50,8 @@ static void unload_music(void)
         StopMusicStream(A.music);
         UnloadMusicStream(A.music);
     }
+    if (A.musicData) UnloadFileData(A.musicData);
+    A.musicData = NULL;
     A.hasMusic = false;
     A.musicName[0] = '\0';
 }
@@ -71,8 +75,12 @@ static void start_track(const char *name, float fadeSeconds)
         TraceLog(LOG_WARNING, "AUDIO: no music file for '%s' in audio/music/", name);
         return;
     }
-    A.music = LoadMusicStream(path);
-    if (!IsMusicValid(A.music)) {
+    int size = 0;
+    A.musicData = LoadFileData(path, &size);
+    if (A.musicData) A.music = LoadMusicStreamFromMemory(GetFileExtension(path), A.musicData, size);
+    if (!A.musicData || !IsMusicValid(A.music)) {
+        if (A.musicData) UnloadFileData(A.musicData);
+        A.musicData = NULL;
         TraceLog(LOG_WARNING, "AUDIO: couldn't load %s", path);
         return;
     }

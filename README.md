@@ -80,6 +80,47 @@ Notes:
 - Map files are rewritten in a canonical form when saved. Scripts keep your formatting and `#` comments, but comments *outside* events (in the map header or between blocks) are dropped.
 - Undo covers map painting, resizing, and event placement/edits; property text fields (like the map title) aren't undoable.
 
+## Exporting a game
+
+**Export** in the top bar (Cmd+E, or **Export Game...** on the Game tab) builds a standalone copy of the project that players can run without Lanternloom:
+
+| Platform | Output | Notes |
+|---|---|---|
+| macOS (Apple Silicon + Intel) | `<Name>-macos/<Name>.app` (data in `Contents/Resources/game.pak`) | One universal app, macOS 11+. Ad-hoc signed. Without an Apple Developer ID / notarization, players open it the first time with right-click → Open. |
+| Windows (64-bit) | `<Name>-windows/<Name>.exe` + `game.pak` | No DLLs or installer needed. |
+| Linux x86-64 / ARM64 | `<Name>-linux-x64/<Name>` + `game.pak` | Needs glibc 2.35+ (Ubuntu 22.04+, Debian 12+, Fedora 36+, current SteamOS) and X11 or XWayland. |
+
+`<Name>` is the game's title made safe for file names. Output goes to `<project>/exports/` unless you change it. **Also make archives** adds `.zip` files (`.tar.gz` for Linux, which keeps the executable bit) ready to upload, e.g. to itch.io.
+
+What's included: `maps/`, `tilesets/`, `sprites/`, `data/` and `audio/`. Not included: the project's `saves/`, `data/templates.txt` (editor only), hidden files and anything else in the folder.
+
+**Pack game data** (on by default) puts all of that into one `game.pak`. Each file is compressed when that makes it smaller, then scrambled with a key built into Lanternloom plus a random salt per pack. Players can't browse or read the maps, scripts, art or music as files, and the download gets smaller (the sample: 609 KB → 456 KB). This stops casual peeking, not a determined data-miner: the key ships inside the game, as with any game. Untick it, or pass `--loose`, to ship plain files in a `game/` folder instead (handy for modding or debugging). The engine uses `game.pak` if present and falls back to `game/`. File names inside the pack are matched ignoring case, like on macOS and Windows disks.
+
+In an exported game, saves and options go to the player's own folder, named after the **Game ID** (Game tab; defaults to the title):
+macOS `~/Library/Application Support/<id>/`, Windows `%APPDATA%\<id>\`, Linux `~/.local/share/<id>/`.
+Set a Game ID before releasing, so renaming the game later doesn't lose players' saves. Playtesting from the editor still uses the project's `saves/` folder.
+
+**Icon** (Game tab) picks a sprite to use as the app icon. It's scaled up with crisp pixels, so square images look best. macOS gets an `.icns` in the bundle; Windows and Linux show it as the window icon. The `.exe` file itself has the default icon.
+
+### Runtimes
+
+Exporting copies a prebuilt engine for each platform (a *runtime*) from `runtimes/<platform>/` next to the editor. A runtime is the engine built against a static raylib, so it runs without Homebrew or DLLs. Build them once, and again after changing engine code:
+
+```sh
+tools/build-runtimes.sh            # all: macos windows linux
+tools/build-runtimes.sh macos      # just one
+```
+
+`macos` needs Xcode's command line tools. `windows` and `linux` build inside a container (podman or docker) from `tools/runtimes/Containerfile`. The container is created the first time, which takes a few minutes. Results go to `build/runtimes/`, and platforms without a runtime are greyed out in the Export dialog.
+
+From a script or CI, without opening a window:
+
+```sh
+./build/lanternloom-editor path/to/project --export all --archive [--out DIR]
+```
+
+`--export` takes `all` or a comma list of `macos`, `windows`, `linux`, `linux-x64` and `linux-arm64`. Add `--loose` for plain files instead of `game.pak`. The exit status is non-zero if any platform failed.
+
 ## Code layout
 
 ```
@@ -94,7 +135,7 @@ assets/    the sample project (Greenvale)
 
 | Path | Purpose |
 |---|---|
-| `core/core.c`, `core.h` | Project root path, screen/tile constants, direction helpers |
+| `core/core.c`, `core.h` | Project root and save folder paths, screen/tile constants, direction helpers |
 | `core/util.c` | String and line helpers |
 | `core/mapformat.h` | Map layers and size limits |
 | `core/script.h`, `core/scriptparse.c` | Script data types and the command parser (also used by the editor's validator) |
@@ -103,6 +144,7 @@ assets/    the sample project (Greenvale)
 | `core/tileset.c` | Tileset load/save and tile drawing |
 | `core/assets.c` | Texture cache; missing files show a magenta checkerboard |
 | `core/config.c` | `data/game.txt` load/save |
+| `core/pack.c` | `game.pak`: writer (export) and reader (hooks raylib's file loading) |
 | `core/status.c`, `core/quests.c` | `data/status.txt` and `data/quests.txt` load/save |
 | `engine/main.c` | Window, 320×240 virtual screen, pixel-perfect scaling, command line |
 | `engine/game.c` | Game state, modes (title / playing), input, triggers, camera, drawing, fades |
@@ -121,6 +163,8 @@ assets/    the sample project (Greenvale)
 | `editor/panel_*.c` | The editor's tabs |
 | `editor/eddialogs.c` | Event editor and other dialogs |
 | `editor/edvalidate.c` | Script validation |
+| `editor/export.c` | Desktop export (dialog, `.app` bundles, archives, `--export`) |
+| `tools/build-runtimes.sh`, `tools/runtimes/` | Builds the export runtimes (static raylib; container for Windows/Linux) |
 | `tools/assetgen.c` | Generates the placeholder tileset, sprites, faces, music and sounds |
 
 ## Art
@@ -343,6 +387,8 @@ Giving an item that isn't defined still works (it shows by id) but logs a warnin
 ```
 title Greenvale                 # big title text, also the window title
 subtitle A very small adventure
+id Greenvale                    # optional: exported games' save folder name (default: title)
+icon chest                      # optional: sprites/<icon>.png as the app/window icon
 start village                   # where New Game begins (at that map's `start`)
 titlemap village                # optional: map that slowly scrolls behind the title (default: start)
 ```
@@ -430,7 +476,7 @@ Players set **Music** and **Sound** volume in **Pause > Options**, saved in the 
 
 Esc opens the pause menu: **Items**, **Status**, **Journal**, **Options**, **Save**, **Load**, **Title**, **Quit**. There are 3 slots, each showing the map name and play time.
 
-Saves are plain text in the project's `saves/slot1.sav`… :
+Saves are plain text in the project's `saves/slot1.sav`… (in an exported game, in the player's own folder; see [Exporting a game](#exporting-a-game)):
 
 ```
 advsave 1

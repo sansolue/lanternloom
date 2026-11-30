@@ -1129,6 +1129,7 @@ void dialogs_draw(Editor *ed)
     case DLG_WARP:         warp_dialog(ed); break;
     case DLG_TEMPLATES:    templates_dialog(ed); break;
     case DLG_SAVE_TEMPLATE: save_template_dialog(ed); break;
+    case DLG_EXPORT:       export_dialog(ed); break;
     case DLG_NONE:         break;
     }
 }

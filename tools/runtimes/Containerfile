@@ -1,0 +1,16 @@
+# Build environment for the Windows and Linux export runtimes (used by tools/build-runtimes.sh).
+# Debian 12: the Linux runtimes need glibc 2.35+ (Ubuntu 22.04+, Debian 12+, Fedora 36+,
+# Steam Deck). Builds for the container's own CPU natively and cross-compiles the other.
+FROM debian:bookworm
+
+RUN set -eux; \
+    native="$(dpkg --print-architecture)"; \
+    case "$native" in amd64) other=arm64 ;; arm64) other=amd64 ;; *) echo "unsupported: $native"; exit 1 ;; esac; \
+    dpkg --add-architecture "$other"; \
+    apt-get update; \
+    devlibs="libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxext-dev libgl-dev"; \
+    apt-get install -y --no-install-recommends \
+        build-essential ca-certificates git cmake \
+        gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 crossbuild-essential-"$other" \
+        $(for p in $devlibs; do echo "$p:$native $p:$other"; done); \
+    rm -rf /var/lib/apt/lists/*

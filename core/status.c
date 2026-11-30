@@ -1,4 +1,5 @@
 #include "status.h"
+#include "pack.h"
 #include "util.h"
 
 #include <stdio.h>
@@ -41,7 +42,7 @@ bool status_load(StatusDb *db)
     memset(db, 0, sizeof *db);
     char path[512];
     project_path(path, sizeof path, "data/status.txt");
-    if (!FileExists(path)) return false;
+    if (!asset_exists(path)) return false;
     char *text = LoadFileText(path);
     if (!text) return false;
 

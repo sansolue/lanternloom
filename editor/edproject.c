@@ -31,11 +31,11 @@ bool copy_file(const char *src, const char *dst)
 {
     int size = 0;
     unsigned char *data = LoadFileData(src, &size);
-    if (!data) return false;
+    if (!data && !(FileExists(src) && GetFileLength(src) == 0)) return false;
     const char *dir = GetDirectoryPath(dst);
     if (!DirectoryExists(dir)) MakeDirectory(dir);
-    bool ok = SaveFileData(dst, data, size);
-    UnloadFileData(data);
+    bool ok = SaveFileData(dst, data ? data : (unsigned char *)"", size);
+    if (data) UnloadFileData(data);
     return ok;
 }
 
