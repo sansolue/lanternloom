@@ -171,11 +171,12 @@ static void tileset_canvas(Editor *ed, Rectangle r, Tileset *ts)
         char s[2] = { (char)c, 0 };
         DrawRectangleRec((Rectangle){ tx + 1, ty + 1, 15, 16 }, (Color){ 0, 0, 0, 170 });
         ui_text(s, tx + 4, ty + 1, d->solid ? theme.danger : theme.text);
-        if (d->animFrames > 1)
-            for (int f = 1; f < d->animFrames; f++) {
-                int idx = d->index + f;
-                DrawRectangleLinesEx((Rectangle){ origin.x + (idx % cols) * cell + 2, origin.y + (idx / cols) * cell + 2, cell - 4, cell - 4 }, 1, Fade(theme.accent, 0.6f));
-            }
+        int extra[256];
+        int ne = tileset_def_tiles(d, cols, extra, 256);
+        for (int i = 0; i < ne; i++) {
+            int idx = extra[i];
+            DrawRectangleLinesEx((Rectangle){ origin.x + (idx % cols) * cell + 2, origin.y + (idx / cols) * cell + 2, cell - 4, cell - 4 }, 1, Fade(theme.accent, 0.6f));
+        }
     }
 
     int hx = (int)floorf((mouse.x - origin.x) / cell), hy = (int)floorf((mouse.y - origin.y) / cell);
@@ -277,6 +278,11 @@ static void tileset_right(Editor *ed, Rectangle r, Tileset *ts)
         bool dirty = false;
         dirty |= ui_checkbox((Rectangle){ x, y, w, UI_ROW }, "Solid (blocks movement)", &d->solid);
         y += UI_ROW + 6;
+        dirty |= ui_checkbox((Rectangle){ x, y, w, UI_ROW }, "Autotile (2x3 block, joins neighbors)", &d->autotile);
+        ui_tooltip((Rectangle){ x, y, w, UI_ROW }, "This tile is the top-left of a 2x3 block: single, inner corners, then a 2x2 area of edges. Animation frames sit side by side.");
+        y += UI_ROW + 6;
+        dirty |= ui_checkbox((Rectangle){ x, y, w, UI_ROW }, "Bridge (walkable over solid tiles below)", &d->bridge);
+        y += UI_ROW + 6;
         int frames = d->animFrames < 1 ? 1 : d->animFrames;
         ui_label((Rectangle){ x, y, 120, UI_ROW }, "Anim. frames", theme.text, 0);
         if (ui_intfield((Rectangle){ x + 120, y, 110, UI_ROW }, &frames, 1, 32)) { d->animFrames = frames; if (d->animSpeed <= 0) d->animSpeed = 0.25f; dirty = true; }
@@ -313,7 +319,7 @@ static void tileset_right(Editor *ed, Rectangle r, Tileset *ts)
     for (int c = 33; c < 127; c++) {
         if (!ts->defs[c].defined) continue;
         const TileDef *d = &ts->defs[c];
-        snprintf(labels[n], sizeof labels[n], "'%c'  ->  tile %d%s%s", c, d->index, d->solid ? "   solid" : "", d->animFrames > 1 ? "   anim" : "");
+        snprintf(labels[n], sizeof labels[n], "'%c'  ->  tile %d%s%s%s", c, d->index, d->solid ? "   solid" : "", d->autotile ? "   auto" : "", d->animFrames > 1 ? "   anim" : "");
         items[n] = labels[n];
         chars[n++] = (char)c;
     }

@@ -47,8 +47,14 @@ const char *export_platform_label(ExportPlatform p) { return PLATFORMS[p].label;
 
 bool export_runtime_path(ExportPlatform p, char *out, int size)
 {
+    /* next to the editor, or in Contents/Resources/ of the macOS app bundle */
+    const char *dirs[] = { "", "../Resources/" };
+    for (int i = 0; i < 2; i++) {
+        snprintf(out, (size_t)size, "%s%sruntimes/%s/%s", GetApplicationDirectory(), dirs[i], PLATFORMS[p].id, PLATFORMS[p].exe);
+        if (FileExists(out)) return true;
+    }
     snprintf(out, (size_t)size, "%sruntimes/%s/%s", GetApplicationDirectory(), PLATFORMS[p].id, PLATFORMS[p].exe);
-    return FileExists(out);
+    return false;
 }
 
 void export_app_name(const GameConfig *c, char *out, int size)
@@ -249,6 +255,7 @@ static bool write_info_plist(const char *path, const char *name, const char *tit
     return fclose(f) == 0;
 }
 
+#ifdef __APPLE__
 /* Square, nearest-neighbour scaled copy of sprites/<icon>.png at side x side. */
 static Image icon_image(const EdProject *p, int side)
 {
@@ -265,6 +272,7 @@ static Image icon_image(const EdProject *p, int side)
     if (img.width != side) ImageResize(&img, side, side);
     return img;
 }
+#endif
 
 /* Builds Resources/AppIcon.icns with iconutil (macOS only). */
 static bool make_icns(const EdProject *p, const char *resources)

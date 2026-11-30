@@ -6,7 +6,7 @@ start 4 6 up
 
 layer ground
 ##########
-##########
+#IIIIIIII#
 #ffffffff#
 #ffffffff#
 #ffffffff#
@@ -17,12 +17,12 @@ end
 
 layer decor
 ----------
---BB---BB-
---------p-
+-ZBB-V-BB-
+-z------p-
 ----------
---XX------
-----------
-----------
+--XXrrr---
+--C-rrr---
+----rrr-j-
 ----------
 end
 

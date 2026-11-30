@@ -3,3 +3,4 @@ assets/saves/
 .cache/
 .DS_Store
 assets/exports/
+dist/

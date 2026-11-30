@@ -180,7 +180,10 @@ Tileset *editor_tileset_for(Editor *ed, const char *name);
 void ed_begin_mode2d(Camera2D cam);
 
 /* shared drawing (edmain.c) */
-void ed_draw_tile(const Tileset *ts, char c, Rectangle dst, float time);
+void ed_draw_tile(const Tileset *ts, char c, Rectangle dst, float time);   /* palette preview */
+void default_location(char *out, int size);   /* ~/AdventureProjects: where new projects go */
+/* A map cell, with autotiles joined to their neighbors. */
+void ed_draw_map_tile(const Tileset *ts, const EdMap *m, int layer, int x, int y, Rectangle dst, float time, Color tint);
 void ed_draw_tile_index(const Tileset *ts, int index, Rectangle dst);
 void ed_draw_sprite_preview(const char *sprite, SpriteKind kind, Direction dir, int frame, Rectangle dst);
 void ed_draw_event(const EdEvent *e, float x, float y, float tile, bool selected);

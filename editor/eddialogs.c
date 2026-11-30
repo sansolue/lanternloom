@@ -28,7 +28,14 @@ static bool enter_pressed(void)
 
 static void recent_path(char *out, int size)
 {
-    snprintf(out, (size_t)size, "%seditor_recent.txt", GetApplicationDirectory());
+    if (editor_is_packaged()) {   /* the install folder may be read-only (Program Files, a signed .app) */
+        char dir[512];
+        user_data_dir(dir, sizeof dir, "Lanternloom");
+        if (!DirectoryExists(dir)) MakeDirectory(dir);
+        snprintf(out, (size_t)size, "%s/editor_recent.txt", dir);
+    } else {
+        snprintf(out, (size_t)size, "%seditor_recent.txt", GetApplicationDirectory());
+    }
 }
 
 void recent_load(Editor *ed)
@@ -466,12 +473,10 @@ void open_warp_dialog(Editor *ed, int srcX, int srcY, bool forScript)
 static bool tile_blocked_ed(Editor *ed, const EdMap *m, int x, int y)
 {
     Tileset *ts = editor_tileset_for(ed, m->tileset);
-    if (!edmap_get(m, LAYER_GROUND, x, y)) return true; /* void */
-    for (int l = 0; l < LAYER_COUNT && ts; l++) {
-        const TileDef *d = tileset_def(ts, edmap_get(m, l, x, y));
-        if (d && d->solid) return true;
-    }
-    return false;
+    char cells[LAYER_COUNT];
+    for (int l = 0; l < LAYER_COUNT; l++) cells[l] = edmap_get(m, l, x, y);
+    if (!ts) return tile_is_empty(cells[0]);
+    return tileset_cell_blocked(ts, cells, LAYER_COUNT);
 }
 
 static void warp_dialog(Editor *ed)
@@ -532,8 +537,7 @@ static void warp_dialog(Editor *ed)
     for (int l = 0; l < LAYER_COUNT && ts; l++)
         for (int ty = 0; ty < t->h; ty++)
             for (int tx = 0; tx < t->w; tx++) {
-                char c = t->layers[l][ty * t->w + tx];
-                if (c) ed_draw_tile(ts, c, (Rectangle){ ox + tx * cell, oy + ty * cell, cell, cell }, time);
+                ed_draw_map_tile(ts, t, l, tx, ty, (Rectangle){ ox + tx * cell, oy + ty * cell, cell, cell }, time, WHITE);
             }
     for (int i = 0; i < t->eventCount; i++)
         ed_draw_event(&t->events[i], ox + t->events[i].x * cell, oy + t->events[i].y * cell, cell, false);
@@ -789,7 +793,7 @@ static void rename_map_dialog(Editor *ed)
 /* Project dialogs                                                    */
 /* ------------------------------------------------------------------ */
 
-static void default_location(char *out, int size)
+void default_location(char *out, int size)
 {
     const char *home = getenv("HOME");
     if (!home) home = getenv("USERPROFILE");

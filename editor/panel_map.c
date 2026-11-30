@@ -33,16 +33,7 @@ static const char *DIR_LABELS[4] = { "down", "left", "right", "up" };
 
 static void draw_tile_tinted(const Tileset *ts, char c, Rectangle dst, float time, Color tint)
 {
-    const TileDef *d = tileset_def(ts, c);
-    if (!d) return;
-    int index = d->index;
-    if (d->animFrames > 1 && d->animSpeed > 0) index += (int)(time / d->animSpeed) % d->animFrames;
-    Texture2D tex = assets_texture(ts->image);
-    int size = ts->tileSize > 0 ? ts->tileSize : TILE_SIZE;
-    int cols = tex.width / size;
-    if (cols <= 0) cols = 1;
-    Rectangle src = { (float)((index % cols) * size), (float)((index / cols) * size), (float)size, (float)size };
-    DrawTexturePro(tex, src, dst, (Vector2){ 0, 0 }, 0, tint);
+    tileset_draw(ts, c, 0, 0, dst, time, tint, NULL, NULL);
 }
 
 /* Whole-number pixel sizes at every level (a 16px tile is 4..128 screen px). */
@@ -1052,8 +1043,7 @@ static void canvas_draw(Editor *ed, Rectangle canvas, EdMap *m, Tileset *ts)
         if (ed->dimOtherLayers && l != ed->layer && ed->tool != TOOL_EVENTS) tint = (Color){ 255, 255, 255, 70 };
         for (int y = y0; y < y1; y++)
             for (int x = x0; x < x1; x++) {
-                char c = m->layers[l][y * m->w + x];
-                if (c) draw_tile_tinted(ts, c, (Rectangle){ (float)x * TILE_SIZE, (float)y * TILE_SIZE, TILE_SIZE, TILE_SIZE }, time, tint);
+                ed_draw_map_tile(ts, m, l, x, y, (Rectangle){ (float)x * TILE_SIZE, (float)y * TILE_SIZE, TILE_SIZE, TILE_SIZE }, time, tint);
             }
     }
 

@@ -859,6 +859,26 @@ static bool copy_tree(const char *src, const char *dst, const char *skipDir)
     return ok;
 }
 
+static char sampleDir[1024];
+static bool packaged;
+
+static void find_sample(void)
+{
+    if (sampleDir[0]) return;
+    const char *app = GetApplicationDirectory();   /* ends with a separator */
+    const char *candidates[] = { "sample", "../Resources/sample" };
+    for (int i = 0; i < 2; i++) {
+        char game[1200];
+        snprintf(sampleDir, sizeof sampleDir, "%s%s", app, candidates[i]);
+        snprintf(game, sizeof game, "%s/data/game.txt", sampleDir);
+        if (FileExists(game)) { packaged = true; return; }
+    }
+    str_copy(sampleDir, ASSETS_PATH, sizeof sampleDir);
+}
+
+const char *project_sample_dir(void) { find_sample(); return sampleDir; }
+bool editor_is_packaged(void) { find_sample(); return packaged; }
+
 bool project_create(const char *root, const char *title, ProjectTemplate tmpl, char *err, int errSize)
 {
     char path[1024];
@@ -866,7 +886,7 @@ bool project_create(const char *root, const char *title, ProjectTemplate tmpl, c
     if (DirectoryExists(path)) { set_err(err, errSize, "There's already a project in %s", root); return false; }
     if (MakeDirectory(root) != 0 && !DirectoryExists(root)) { set_err(err, errSize, "Couldn't create %s", root); return false; }
 
-    const char *sample = ASSETS_PATH;
+    const char *sample = project_sample_dir();
     if (tmpl == TEMPLATE_SAMPLE) {
         if (!copy_tree(sample, root, "saves")) { set_err(err, errSize, "Couldn't copy the sample project."); return false; }
     } else {

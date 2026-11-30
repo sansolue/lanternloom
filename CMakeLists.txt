@@ -8,7 +8,14 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # Export runtimes (see tools/build-runtimes.sh) build only the engine, against a static
 # raylib compiled from source, so the exported game runs without Homebrew/DLLs.
 option(LANTERNLOOM_RUNTIME_ONLY "Build only the engine (an export runtime)" OFF)
-option(LANTERNLOOM_FETCH_RAYLIB "Build raylib from source as a static library" ${LANTERNLOOM_RUNTIME_ONLY})
+# Release builds of the editor (tools/dist.sh): static raylib, no paths from the build machine.
+option(LANTERNLOOM_DIST "Build the editor + engine for a release package" OFF)
+if (LANTERNLOOM_RUNTIME_ONLY OR LANTERNLOOM_DIST)
+    set(_fetch_default ON)
+else()
+    set(_fetch_default OFF)
+endif()
+option(LANTERNLOOM_FETCH_RAYLIB "Build raylib from source as a static library" ${_fetch_default})
 
 if (NOT LANTERNLOOM_FETCH_RAYLIB)
     # Prefer a system raylib (e.g. Homebrew)
@@ -39,6 +46,8 @@ endif()
 
 if (LANTERNLOOM_RUNTIME_ONLY)
     set(SAMPLE_PROJECT "game")   # don't bake a path from the build machine into shipped games
+elseif (LANTERNLOOM_DIST)
+    set(SAMPLE_PROJECT "sample") # the release ships the sample next to the editor
 else()
     set(SAMPLE_PROJECT "${CMAKE_SOURCE_DIR}/assets")
 endif()
@@ -70,12 +79,21 @@ if (EDITOR_SOURCES AND NOT LANTERNLOOM_RUNTIME_ONLY)
     target_include_directories(lanternloom-editor PRIVATE ${CMAKE_SOURCE_DIR}/editor)
     target_link_libraries(lanternloom-editor PRIVATE lanternloom_core)
     add_dependencies(lanternloom-editor lanternloom) # playtest launches the engine
+    if (WIN32)
+        if (MINGW)
+            target_link_options(lanternloom-editor PRIVATE -static)
+        endif()
+        if (LANTERNLOOM_DIST)
+            # no console window; --export still works from scripts (exit status), just silently
+            set_target_properties(lanternloom-editor PROPERTIES WIN32_EXECUTABLE ON)
+        endif()
+    endif()
 endif()
 
 # Bakes placeholder tileset/sprite PNGs into assets/ (run: ./build/assetgen)
 set(ALL_TARGETS lanternloom_core lanternloom)
 if (NOT LANTERNLOOM_RUNTIME_ONLY)
-    add_executable(assetgen ${CMAKE_SOURCE_DIR}/tools/assetgen.c)
+    add_executable(assetgen ${CMAKE_SOURCE_DIR}/tools/assetgen.c ${CMAKE_SOURCE_DIR}/tools/tilegen.c)
     target_link_libraries(assetgen PRIVATE raylib m)
     target_compile_definitions(assetgen PRIVATE ASSETS_PATH="${SAMPLE_PROJECT}")
     list(APPEND ALL_TARGETS assetgen)
@@ -86,6 +104,10 @@ endif()
 foreach(t ${ALL_TARGETS})
     if (CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
         target_compile_options(${t} PRIVATE -Wall -Wextra -Wno-unused-parameter)
+    endif()
+    if (CMAKE_C_COMPILER_ID STREQUAL "GNU")
+        # paths are built in fixed buffers on purpose; GCC flags every snprintf that could cut one short
+        target_compile_options(${t} PRIVATE -Wno-format-truncation)
     endif()
     if (APPLE AND NOT t STREQUAL "lanternloom_core")
         target_link_libraries(${t} PRIVATE "-framework IOKit" "-framework Cocoa" "-framework OpenGL")

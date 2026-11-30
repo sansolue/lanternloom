@@ -42,11 +42,23 @@ void ed_draw_tile_index(const Tileset *ts, int index, Rectangle dst)
 
 void ed_draw_tile(const Tileset *ts, char c, Rectangle dst, float time)
 {
-    const TileDef *d = tileset_def(ts, c);
-    if (!d) return;
-    int index = d->index;
-    if (d->animFrames > 1 && d->animSpeed > 0) index += (int)(time / d->animSpeed) % d->animFrames;
-    ed_draw_tile_index(ts, index, dst);
+    tileset_draw(ts, c, 0, 0, dst, time, WHITE, NULL, NULL);
+}
+
+typedef struct { const EdMap *map; int layer; } EdLayerRef;
+
+static int edlayer_at(const void *ctx, int x, int y)
+{
+    const EdLayerRef *r = ctx;
+    if (x < 0 || y < 0 || x >= r->map->w || y >= r->map->h) return -1;
+    return (unsigned char)r->map->layers[r->layer][y * r->map->w + x];
+}
+
+void ed_draw_map_tile(const Tileset *ts, const EdMap *m, int layer, int x, int y, Rectangle dst, float time, Color tint)
+{
+    char c = edmap_get(m, layer, x, y);
+    EdLayerRef ref = { m, layer };
+    if (c) tileset_draw(ts, c, x, y, dst, time, tint, edlayer_at, &ref);
 }
 
 void ed_draw_sprite_preview(const char *sprite, SpriteKind kind, Direction dir, int frame, Rectangle dst)
@@ -262,6 +274,23 @@ static void shell_quote(char *out, size_t size, const char *s)
 #endif
 }
 
+/* In a packaged release the sample lives inside the install folder, which may be read-only,
+ * so it's copied to the projects folder first (once) and that copy is opened. */
+static void open_sample(Editor *ed)
+{
+    if (!editor_is_packaged()) { editor_request_open(ed, project_sample_dir()); return; }
+    char dir[512], copy[600], game[700], err[256];
+    default_location(dir, sizeof dir);
+    if (!DirectoryExists(dir)) MakeDirectory(dir);
+    snprintf(copy, sizeof copy, "%s/Greenvale", dir);
+    snprintf(game, sizeof game, "%s/data/game.txt", copy);
+    if (!FileExists(game) && !project_create(copy, "Greenvale", TEMPLATE_SAMPLE, err, sizeof err)) {
+        ui_status("Couldn't copy the sample: %s", err);
+        return;
+    }
+    editor_request_open(ed, copy);
+}
+
 void editor_playtest(Editor *ed, const char *map, int x, int y)
 {
     if (!ed->hasProject) return;
@@ -375,7 +404,7 @@ static void draw_welcome(Editor *ed, Rectangle r)
     y += 38;
     if (ui_button((Rectangle){ in.x, y, in.width, 32 }, "Open Project...")) { ed->dialog = DLG_OPEN_PROJECT; ed->dlgError[0] = '\0'; }
     y += 38;
-    if (ui_button((Rectangle){ in.x, y, in.width, 32 }, "Open the bundled sample (Greenvale)")) editor_request_open(ed, ASSETS_PATH);
+    if (ui_button((Rectangle){ in.x, y, in.width, 32 }, "Open the bundled sample (Greenvale)")) open_sample(ed);
     y += 48;
     ui_heading((Rectangle){ in.x, y, in.width, 20 }, "Recent projects");
     y += 24;
@@ -521,6 +550,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--archive")) archiveArg = true;
         else if (!strcmp(argv[i], "--loose")) looseArg = true;
         else if (!strcmp(argv[i], "--export-dialog")) exportDlgArg = true;   /* with --shot */
+        else if (!strncmp(argv[i], "-psn_", 5)) continue;   /* old macOS Finder launch argument */
         else projectArg = argv[i];
     }
     if (exportArg) return export_cli(projectArg, exportArg, outArg, archiveArg, looseArg);

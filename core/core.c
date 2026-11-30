@@ -52,14 +52,15 @@ void save_path(char *out, int size, const char *fmt, ...)
 
 void user_data_dir(char *out, int size, const char *gameId)
 {
-    const char *home = getenv("HOME");
 #if defined(_WIN32)
     const char *appdata = getenv("APPDATA");
     if (appdata && *appdata) snprintf(out, (size_t)size, "%s\\%s", appdata, gameId);
     else snprintf(out, (size_t)size, "saves\\%s", gameId);
 #elif defined(__APPLE__)
+    const char *home = getenv("HOME");
     snprintf(out, (size_t)size, "%s/Library/Application Support/%s", home ? home : ".", gameId);
 #else
+    const char *home = getenv("HOME");
     const char *xdg = getenv("XDG_DATA_HOME");
     if (xdg && *xdg) snprintf(out, (size_t)size, "%s/%s", xdg, gameId);
     else snprintf(out, (size_t)size, "%s/.local/share/%s", home ? home : ".", gameId);

@@ -140,6 +140,11 @@ void project_close(EdProject *p);
 int project_save(EdProject *p, char *err, int errSize);
 bool project_dirty(const EdProject *p);
 bool project_create(const char *root, const char *title, ProjectTemplate tmpl, char *err, int errSize);
+/* The bundled sample game: sample/ next to the editor (or in the macOS bundle's Resources/)
+ * in a packaged release, otherwise the source tree's assets/. */
+const char *project_sample_dir(void);
+/* True when running from a packaged release (a sample/ folder ships next to the editor). */
+bool editor_is_packaged(void);
 void project_scan_sprites(EdProject *p);
 
 int project_find_map(const EdProject *p, const char *id);

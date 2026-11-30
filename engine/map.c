@@ -15,12 +15,18 @@
 bool map_tile_solid(const Map *m, int x, int y)
 {
     if (x < 0 || y < 0 || x >= m->w || y >= m->h) return true;
-    if (tile_is_empty(m->layers[LAYER_GROUND][y][x])) return true; /* void */
-    for (int l = 0; l < LAYER_COUNT; l++) {
-        const TileDef *d = tileset_def(&m->tileset, m->layers[l][y][x]);
-        if (d && d->solid) return true;
-    }
-    return false;
+    char cells[LAYER_COUNT];
+    for (int l = 0; l < LAYER_COUNT; l++) cells[l] = m->layers[l][y][x];
+    return tileset_cell_blocked(&m->tileset, cells, LAYER_COUNT);
+}
+
+typedef struct { const Map *map; int layer; } LayerRef;
+
+static int layer_at(const void *ctx, int x, int y)
+{
+    const LayerRef *r = ctx;
+    if (x < 0 || y < 0 || x >= r->map->w || y >= r->map->h) return -1;
+    return (unsigned char)r->map->layers[r->layer][y][x];
 }
 
 void map_draw_layer(const Map *m, MapLayer layer, int camX, int camY, float time)
@@ -32,10 +38,12 @@ void map_draw_layer(const Map *m, MapLayer layer, int camX, int camY, float time
     if (x1 >= m->w) x1 = m->w - 1;
     if (y1 >= m->h) y1 = m->h - 1;
 
+    LayerRef ref = { m, layer };
     for (int y = y0; y <= y1; y++)
-        for (int x = x0; x <= x1; x++)
-            tileset_draw(&m->tileset, m->layers[layer][y][x], x, y,
-                         x * TILE_SIZE - camX, y * TILE_SIZE - camY, time);
+        for (int x = x0; x <= x1; x++) {
+            Rectangle dst = { (float)(x * TILE_SIZE - camX), (float)(y * TILE_SIZE - camY), TILE_SIZE, TILE_SIZE };
+            tileset_draw(&m->tileset, m->layers[layer][y][x], x, y, dst, time, WHITE, layer_at, &ref);
+        }
 }
 
 /* ------------------------------------------------------------------ */

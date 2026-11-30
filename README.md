@@ -33,7 +33,7 @@ MyQuest/
   saves/slotN.sav      written by the game
 ```
 
-Everything is plain text, so projects diff and merge nicely in git.
+Everything is plain text, so projects diff and merge nicely in git. Having an AI agent write a game? Give it [`docs/AGENT_GUIDE.md`](docs/AGENT_GUIDE.md), for example copied into the project as `CLAUDE.md` or `AGENTS.md`.
 
 ## The editor
 
@@ -43,7 +43,7 @@ Everything is plain text, so projects diff and merge nicely in git.
 |---|---|
 | **Maps** | Create, delete, **rename** and resize maps; set title, tileset and start position; edit the map's **On enter** / **On leave** scripts. Paint the Ground / Decor / Overhead layers with Pencil, Rect, Fill, Erase and Pick; show/hide and dim layers; zoom and pan. Place, drag and edit events. |
 | **Event editor** | Double-click an event (or empty ground) in Events mode. Set name, position, sprite (with animated preview), facing, trigger, passable, movement (wander / route / speed) and hide/show conditions. The script editor has syntax highlighting, line numbers, undo, auto-indent, an Insert-command menu, and **live validation**: the engine's own parser checks every line, plus warps to missing maps and unknown items. |
-| **Tilesets** | Create a tileset from any PNG in `tilesets/`; click tiles to give them map characters; set solid, animation frames/speed and variants; see where characters are used. |
+| **Tilesets** | Create a tileset from any PNG in `tilesets/`; click tiles to give them map characters; set solid, autotile, bridge, animation frames/speed and variants; see where characters are used. |
 | **Items** | Create and delete items; edit ID, name and description; pick an icon; write the `use` script (same validated script editor). |
 | **Sprites** | Browse sprites with a walk-cycle preview for character sheets; see which events use each one; import PNGs (path field or drag & drop). |
 | **Audio** | Music tracks and sound effects: preview, import (path or drag & drop), and where each is used. |
@@ -121,6 +121,31 @@ From a script or CI, without opening a window:
 
 `--export` takes `all` or a comma list of `macos`, `windows`, `linux`, `linux-x64` and `linux-arm64`. Add `--loose` for plain files instead of `game.pak`. The exit status is non-zero if any platform failed.
 
+## Releasing Lanternloom
+
+A release package holds the editor, the engine, export runtimes for **every** platform (so any download can export games for macOS, Windows and Linux), the Greenvale sample and the docs:
+
+| Package | Contents |
+|---|---|
+| `Lanternloom-<ver>-macos.zip` | `Lanternloom.app` (universal, macOS 11+, ad-hoc signed), README, docs |
+| `Lanternloom-<ver>-windows-x64.zip` | `lanternloom-editor.exe`, `lanternloom.exe`, `runtimes/`, `sample/`, docs |
+| `Lanternloom-<ver>-linux-x64.tar.gz`, `-linux-arm64.tar.gz` | same layout as Windows (glibc 2.35+, X11/XWayland) |
+
+When the editor finds a `sample/` folder next to itself (or in the app bundle's `Resources/`), it acts as an installed copy. **Open the bundled sample** copies Greenvale to `~/AdventureProjects/Greenvale` first, so the install folder is never written to. The recent-projects list goes in the user's app-data folder.
+
+**GitHub Actions** (`.github/workflows/release.yml`):
+- Pushing a tag `vX.Y.Z` builds every package and publishes a GitHub Release with the packages and `SHA256SUMS` attached. A tag with a `-`, like `v0.2.0-beta.1`, becomes a pre-release.
+- **Run workflow** (Actions > Release) builds the packages without releasing and keeps them as a workflow artifact.
+- The macOS runner builds the universal runtime and editor. The Linux runner builds Windows and Linux in the same container as `tools/build-runtimes.sh`. A macOS job then packages, signs, smoke-tests an export and publishes.
+
+**Locally** (on a Mac with podman or docker):
+
+```sh
+tools/build-runtimes.sh all          # export runtimes -> build/runtimes/
+tools/dist.sh build all              # editor + engine per platform -> build/dist-bin/
+tools/dist.sh package 0.2.0 all      # -> dist/Lanternloom-0.2.0-*.zip|tar.gz + SHA256SUMS
+```
+
 ## Code layout
 
 ```
@@ -165,7 +190,9 @@ assets/    the sample project (Greenvale)
 | `editor/edvalidate.c` | Script validation |
 | `editor/export.c` | Desktop export (dialog, `.app` bundles, archives, `--export`) |
 | `tools/build-runtimes.sh`, `tools/runtimes/` | Builds the export runtimes (static raylib; container for Windows/Linux) |
-| `tools/assetgen.c` | Generates the placeholder tileset, sprites, faces, music and sounds |
+| `tools/dist.sh`, `.github/workflows/release.yml` | Release packages of the editor for every platform; CI that builds and publishes them |
+| `tools/assetgen.c` | Generates the placeholder sprites, faces, music and sounds |
+| `tools/tilegen.c` | Generates the `world` tileset image and its `.tileset` file |
 
 ## Art
 
@@ -187,7 +214,7 @@ Frames can be bigger than a tile (e.g. 16×24); they're centered and stand on th
 image world.png                 # relative to assets/tilesets/ (default <name>.png)
 tilesize 16
 tile . 0 vary 2                 # char, tile index, options...
-tile ~ 4 solid anim 4 0.3
+tile ~ 0 solid auto anim 4 0.3
 ```
 
 Tile indexes count left-to-right, top-to-bottom. Options:
@@ -197,6 +224,17 @@ Tile indexes count left-to-right, top-to-bottom. Options:
 | `solid` | Blocks movement |
 | `anim <frames> <seconds>` | Cycles through `index … index+frames-1` |
 | `vary <n>` | Picks one of `index … index+n-1` per position, to break up repetition |
+| `auto` | Autotile: `index` is the top-left of a 2×3 block and edges/corners join up with neighboring cells of the same character (see below) |
+| `bridge` | Walkable even when a tile on a layer below it is solid (a bridge on the decor layer over water) |
+
+**Autotiles.** Paint an area with one character and its borders draw themselves. The block is 2 tiles wide and 3 tall, as in RPG Maker:
+
+```
+[single tile ] [inner corners]
+[ 2x2 area: outer corners, edges, center ]
+```
+
+Each cell is put together from four 8×8 quarters chosen by its neighbors, so 6 tiles cover every shape, inside corners included. The map edge counts as a matching neighbor. For an animated autotile, frame *f*'s block sits 2·*f* tiles to the right.
 
 `-` and space are reserved for "no tile". Text after `#` is a comment.
 
@@ -267,16 +305,46 @@ A tile is blocked if a tile on **any** layer is `solid`. Layers can have differe
 
 ### Tiles in the `world` tileset
 
-| Char | Tile | Solid | | Char | Tile | Solid |
-|---|---|---|---|---|---|---|
-| `.` | grass | | | `,` | flowers | |
-| `=` | path | | | `T` | small tree | ✓ |
-| `f` | wood floor | | | `Y` | tall tree trunk | ✓ |
-| `~` | water (animated) | ✓ | | `O` | tall tree canopy (overhead) | |
-| `#` | stone wall | ✓ | | `F` | fence | ✓ |
-| `R` | roof | ✓ | | `X` | table | ✓ |
-| `D` | door | | | `B` | bookshelf | ✓ |
-| | | | | `p` | potted plant | ✓ |
+`tools/tilegen.c` generates both `world.png` and `world.tileset`; this is the full list. ✓ = solid.
+
+**Terrain autotiles:** paint areas of these and the edges join up by themselves.
+
+| Char | Tile | | Char | Tile | | Char | Tile |
+|---|---|---|---|---|---|---|---|
+| `~` | water with banks (animated) ✓ | | `R` | red roof ✓ | | `"` | tall grass (decor) |
+| `=` | dirt path | | `Q` | slate roof ✓ | | `^` | rocky cliff (decor) ✓ |
+| `s` | sand | | `r` | rug (decor) | | `%` | tilled soil |
+| `:` | bare earth | | `h` | hedge (decor) ✓ | | `c` | cobblestone |
+
+**Ground and buildings**
+
+| Char | Tile | | Char | Tile | | Char | Tile |
+|---|---|---|---|---|---|---|---|
+| `.` | grass (4 variants) | | `#` | stone wall ✓ | | `n` | log wall ✓ |
+| `f` | wood floor | | `w` | stone wall + window ✓ | | `W` | log wall + window ✓ |
+| `_` | stone floor | | `D` | door in stone wall | | `d` | door in log wall |
+| `S` | stone stairs | | `I` | interior wall ✓ | | | |
+
+**Decor**
+
+| Char | Tile | | Char | Tile | | Char | Tile |
+|---|---|---|---|---|---|---|---|
+| `,` | flowers | | `F` / `E` | fence, horizontal / vertical ✓ | | `j` | clay jar ✓ |
+| `'` | grass tufts | | `G` | gravestone ✓ | | `M` | hay bale ✓ |
+| `o` | rock ✓ | | `*` | wheat | | `&` | firewood ✓ |
+| `b` | berry bush ✓ | | `u` | well ✓ | | `v` | lily pad (over water) |
+| `k` | stump ✓ | | `K` | barrel ✓ | | `m` | mushrooms |
+| `T` | small tree ✓ | | `x` | crate ✓ | | `+` / `\|` | bridge, east-west / north-south |
+
+**Two tiles tall:** put the bottom on the decor layer and the top on the overhead layer directly above it, so characters walk behind the top.
+
+| Bottom (decor) | Top (overhead) | |
+|---|---|---|
+| `Y` ✓ | `O` | tall tree |
+| `P` ✓ | `A` | pine |
+| `L` ✓ | `l` | lamp post |
+
+**Furniture (decor):** `X` table, `C` chair, `B` bookshelf, `p` potted plant, `Z`/`z` bed (head above foot), `V` fireplace (animated), `U` dresser, `H` counter, `q` cauldron. All solid.
 
 ### Event properties
 
